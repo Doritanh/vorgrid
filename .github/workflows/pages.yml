@@ -28,7 +28,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Build manifest fallback
-        run: python3 .github/scripts/build-manifest.py site/manifest.json
+        run: python3 .github/scripts/build-manifest.py site
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
