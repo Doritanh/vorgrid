@@ -3,96 +3,115 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>~*~ VORGRID ~*~ Modular 3D-printed spinning tops</title>
-  <meta name="description" content="Vorgrid: open source modular spinning tops (Vors) and launchers to 3D print. Free STL and STEP downloads.">
+  <title>VORGRID - Modular 3D-printed spinning top kit</title>
+  <meta name="description" content="Vorgrid: an open source modular spinning top kit. Build your Vor, then download the free STL and STEP files and 3D print it.">
   <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
-<div class="page">
 
-  <header class="banner">
-    <div class="marquee" aria-hidden="true"><span>*** WELCOME TO VORGRID *** THE HOME OF MODULAR 3D-PRINTED SPINNING TOPS *** FREE &amp; OPEN SOURCE *** PRINT YOUR OWN VOR TODAY ***</span></div>
-    <h1 class="logo">VOR<span class="blink">_</span>GRID</h1>
-    <p class="tagline">Modular spinning tops. Print them. Launch them. Smash the other ones.</p>
-    <nav class="nav" aria-label="Sections">
-      <a href="#about">What is it?</a>
-      <a href="#vocabulary">Vocabulary</a>
-      <a href="#downloads">Downloads</a>
-      <a href="#license">License</a>
-      <a href="https://github.com/Doritanh/vorgrid" id="repo-link">GitHub</a>
-    </nav>
-  </header>
+<div class="ticker" aria-hidden="true"><div><span>VORGRID &#9733; 모듈러 팽이 조립 키트 &#9733; FREE &amp; OPEN SOURCE &#9733; 무료 다운로드 &#9733; PRINT IT &#9733; SPIN IT &#9733; 돌려라! &#9733; </span><span>VORGRID &#9733; 모듈러 팽이 조립 키트 &#9733; FREE &amp; OPEN SOURCE &#9733; 무료 다운로드 &#9733; PRINT IT &#9733; SPIN IT &#9733; 돌려라! &#9733; </span></div></div>
 
-  <main>
-    <section id="about" class="box">
-      <h2>&gt; What is Vorgrid?</h2>
-      <p>Vorgrid is a <b>fully open source</b> system of modular spinning tops designed to be <b>3D printed</b>. Every top, called a <b>Vor</b> (for <i>vortex</i>), is built from interchangeable parts. Mix and match, spin it up with a Launcher, and let it fight on the <b>Grid</b>.</p>
-      <p>All the files below are free. Download, print, remix, and share.</p>
-    </section>
+<header class="box" id="top">
+  <div class="lid">
+    <span>MODULAR SPINNING TOP KIT</span>
+    <span class="ko">모듈러 팽이 조립 키트</span>
+    <span>No. VG-001</span>
+  </div>
+  <div class="art">
+    <div class="rays"></div>
+    <div class="sun"></div>
+    <div class="floor"></div>
+    <svg id="hero-vor" class="hero-vor" viewBox="-28 -25 56 50" role="img" aria-label="An exploded drawing of a Vor: Socket, Rotor and Axis"></svg>
+    <h1 class="logo"><span>VOR</span><span class="r">GRID</span></h1>
+    <p class="subtitle">SPIN &middot; SMASH &middot; REPEAT <span class="ko">돌려라!</span></p>
+    <div class="burst" aria-hidden="true"><span>FREE</span><span class="ko">무료</span><small>OPEN SOURCE</small></div>
+  </div>
+  <div class="strip">
+    <div class="barcode" aria-hidden="true"></div>
+    <div class="warnings">
+      <b>SOME ASSEMBLY REQUIRED</b> <span class="ko">조립이 필요합니다</span><br>
+      3D PRINTER NOT INCLUDED <span class="ko">3D 프린터 별매</span>
+    </div>
+    <a class="btn red" id="open-box" href="#build">OPEN THE BOX <span class="ko">개봉</span> &#9656;</a>
+  </div>
+</header>
 
-    <section id="vocabulary" class="box">
-      <h2>&gt; Vocabulary</h2>
-      <div class="vocab">
-        <pre class="ascii" aria-label="Diagram of a Vor: the Socket on top, the Rotor in the middle, the Axis at the bottom">
-  .-----------.
-  |  SOCKET   |  top: plugs into the Launcher
-  '-----------'
- /             \
-&lt;    ROTOR      &gt;  middle: hits other Vors
- \             /
-  '-----.-----'
-         \ /
-          V      AXIS: the tip, touches the Grid</pre>
-        <dl>
-          <dt>Vor</dt><dd>A modular spinning top. Short for <i>vortex</i>.</dd>
-          <dt>Axis</dt><dd>The tip. It touches the Grid and decides how the Vor moves.</dd>
-          <dt>Rotor</dt><dd>The part between the other two. It does the hitting.</dd>
-          <dt>Socket</dt><dd>The top. It connects the Vor to the Launcher.</dd>
-          <dt>Launcher</dt><dd>The tool that spins a Vor up.</dd>
-          <dt>Grid</dt><dd>The arena where Vors battle.</dd>
-        </dl>
+<main>
+
+  <section class="sheet" id="build">
+    <div class="sheet-head"><span class="step-no">01</span><h2>Build your Vor <small class="ko">나만의 팽이 조립</small></h2></div>
+    <div class="sheet-body">
+      <noscript><p>The builder needs JavaScript. You can still download every part from <a href="https://github.com/Doritanh/vorgrid/tree/main/models">GitHub</a>.</p></noscript>
+      <div class="builder">
+        <div class="stage-wrap">
+          <div class="stage">
+            <svg id="stage" viewBox="-42 -33 84 66" role="img" aria-label="Exploded view of the Vor you are building"></svg>
+          </div>
+          <label class="range explode">
+            <span>EXPLODED VIEW <small class="ko">분해도</small></span>
+            <input type="range" id="explode" min="0" max="100" value="100">
+          </label>
+        </div>
+        <div class="panel">
+          <div id="slots" class="slots"></div>
+          <label class="range">
+            <span>INFILL <small class="ko">채움률</small> <output id="infill-out">20%</output></span>
+            <input type="range" id="infill" min="5" max="100" step="5" value="20">
+          </label>
+          <div id="stats" class="stats" aria-live="polite"></div>
+          <div id="build-files" class="build-files"></div>
+          <button type="button" class="btn alt" id="random">RANDOM DRAW <span class="ko">랜덤 뽑기</span></button>
+        </div>
       </div>
-    </section>
+      <p class="fine">Stats are game rules, not lab measurements: more infill makes a heavier Vor that hits and defends better but spins down sooner. Weights are estimates for PLA with a solid shell.</p>
+    </div>
+  </section>
 
-    <section id="downloads" class="box">
-      <h2>&gt; Download Center</h2>
-      <p class="hint">This list is read live from the GitHub repository: new files appear here by themselves.
-        Use <b>STL</b> to print and <b>STEP</b> to edit in your CAD software.</p>
-      <p><a class="button" id="zip-link" href="https://github.com/Doritanh/vorgrid/archive/refs/heads/main.zip">&#9660; Download everything (.zip)</a></p>
-      <div id="catalog" aria-live="polite"><p class="loading">Loading the catalog<span class="blink">...</span></p></div>
-      <noscript><p>JavaScript is needed to list the files here. Browse them directly on <a href="https://github.com/Doritanh/vorgrid/tree/main/models">GitHub</a>.</p></noscript>
-    </section>
+  <section class="sheet" id="parts">
+    <div class="sheet-head"><span class="step-no">02</span><h2>Parts box <small class="ko">부품 상자</small></h2></div>
+    <div class="sheet-body">
+      <p class="lead">Everything is free. Take the <b>STL</b> to print, the <b>STEP</b> to edit in your CAD. The list reads the GitHub repository live, so new parts show up by themselves.</p>
+      <p><a class="btn alt" id="zip-link" href="https://github.com/Doritanh/vorgrid/archive/refs/heads/main.zip">DOWNLOAD EVERYTHING (.ZIP) <span class="ko">전체 다운로드</span></a></p>
+      <div id="catalog" aria-live="polite"><p class="loading">Opening the parts box<span class="blink">...</span></p></div>
+    </div>
+  </section>
 
-    <section id="grid" class="box construction">
-      <h2>&gt; The Grid</h2>
-      <p class="stripe" aria-hidden="true"></p>
-      <p><b>Under construction!</b> The Grid arena files are coming soon.</p>
-    </section>
+  <section class="sheet" id="manual">
+    <div class="sheet-head"><span class="step-no">03</span><h2>Instructions <small class="ko">조립 설명서</small></h2></div>
+    <div class="sheet-body steps">
+      <div class="step"><span class="n">1</span><h3>Pick <small class="ko">선택</small></h3><p>Choose a Socket, a Rotor and an Axis in the builder. Colour and infill are yours to play with.</p></div>
+      <div class="step"><span class="n">2</span><h3>Print <small class="ko">출력</small></h3><p>Print each part with the STL. Files are exported in their assembled position, so orient them in your slicer. Use one filament colour per part for the full toy look.</p></div>
+      <div class="step"><span class="n">3</span><h3>Launch <small class="ko">발사</small></h3><p>Stack the three parts, plug the Socket into a Launcher, spin it up and let it go on the Grid.</p></div>
+    </div>
+  </section>
 
-    <section id="license" class="box">
-      <h2>&gt; License</h2>
+  <section class="sheet teaser" id="grid">
+    <div class="sheet-head"><span class="step-no">04</span><h2>The Grid <small class="ko">그리드</small></h2></div>
+    <div class="sheet-body">
+      <p><b>Coming soon.</b> <span class="ko">준비 중입니다.</span> The arena files are not ready yet.</p>
+      <div class="progress" role="img" aria-label="Loading, about a third done"><span></span></div>
+    </div>
+  </section>
+
+  <section class="sheet" id="license">
+    <div class="sheet-head"><span class="step-no">&#9888;</span><h2>Fine print <small class="ko">라이선스</small></h2></div>
+    <div class="sheet-body">
       <ul>
         <li><b>Models, sources, docs:</b> <a href="https://creativecommons.org/licenses/by-sa/4.0/">Creative Commons BY-SA 4.0</a></li>
         <li><b>Code (this website):</b> <a href="https://github.com/Doritanh/vorgrid/blob/main/LICENSE">MIT</a></li>
       </ul>
       <p>You <b>can sell printed parts</b>. You <b>can sell your own STL models</b> that are compatible with the Vorgrid base models. Modified copies of the official models must stay under CC BY-SA 4.0 with credit.</p>
-      <p><b>Everything in the official repository is, and stays, free and open source.</b></p>
-      <p><a href="https://github.com/Doritanh/vorgrid/blob/main/LICENSING.md">Read the full licensing page</a></p>
-    </section>
-  </main>
+      <p><b>Everything in the official repository is, and stays, free and open source.</b> <a href="https://github.com/Doritanh/vorgrid/blob/main/LICENSING.md">Read the full licensing page</a>.</p>
+    </div>
+  </section>
 
-  <footer class="footer">
-    <p class="badges" aria-hidden="true">
-      <span class="badge">100% OPEN SOURCE</span>
-      <span class="badge">CC BY-SA 4.0</span>
-      <span class="badge">MIT</span>
-      <span class="badge">BEST VIEWED IN ANY BROWSER</span>
-    </p>
-    <p>(c) 2026 Vorgrid &mdash; <a href="https://github.com/Doritanh/vorgrid">Source on GitHub</a></p>
-    <p class="small">Made with a 3D printer and a lot of spinning.</p>
-  </footer>
+</main>
 
-</div>
+<footer class="foot">
+  <span class="stamp" aria-hidden="true">QC PASSED<br><span class="ko">검사 완료</span></span>
+  <p>&copy; 2026 Vorgrid &middot; Models CC BY-SA 4.0 &middot; Code MIT &middot; <a href="https://github.com/Doritanh/vorgrid" id="repo-link">Source on GitHub</a></p>
+</footer>
+
 <script src="assets/config.js"></script>
 <script src="assets/app.js"></script>
 </body>

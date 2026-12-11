@@ -32,7 +32,7 @@ STL parts are exported in their assembled position; orient them in your slicer.
 ## Run the website locally
 
 ```sh
-python3 .github/scripts/build-manifest.py site/manifest.json   # optional API fallback
+python3 .github/scripts/build-manifest.py site   # writes manifest.json and parts.json
 python3 -m http.server --directory site 8000
 ```
 
