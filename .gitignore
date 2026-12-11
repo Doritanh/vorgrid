@@ -2,3 +2,4 @@
 *.bak
 .~*.lock
 node_modules/
+site/manifest.json
