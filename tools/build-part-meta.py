@@ -1,4 +1,4 @@
-"""Write or refresh the geometry block of each Vor part's JSON (models/vor/<type>/<variant>/<type>.json).
+"""Write or refresh the geometry block of each Vor part's JSON (models/vor/<type>/<design>/<type>.json).
 
 For every part it measures the STL (volume, bounding box) and extracts the outer silhouette as a
 half profile of (radius, z) points, in assembled coordinates, which the website's assembler draws.
@@ -19,8 +19,11 @@ DEFAULTS = {
     "axis":   {"ko": "액시스", "stats": {"attack": 2, "defense": 3, "stamina": 7, "balance": 6}},
     "rotor":  {"ko": "로터",   "stats": {"attack": 7, "defense": 6, "stamina": 4, "balance": 5}},
     "socket": {"ko": "소켓",   "stats": {"attack": 1, "defense": 4, "stamina": 5, "balance": 6}},
+    "spacer": {"ko": "스페이서", "stats": {"attack": 1, "defense": 5, "stamina": 6, "balance": 7}},
 }
-ABBREVIATION = {"axis": "AX", "rotor": "RT", "socket": "SK"}
+ABBREVIATION = {"axis": "AX", "rotor": "RT", "socket": "SK", "spacer": "SP"}
+# The number in a part code is the order in which the Vor designs were released.
+DESIGN_NUMBER = {"vortex": 1, "vyrn": 2}
 
 
 def read_stl(path):
@@ -78,15 +81,15 @@ def main():
         folder = os.path.dirname(stl)
         part = os.path.splitext(os.path.basename(stl))[0]
         kind = folder.split("/")[2]
-        variant = folder.split("/")[3]
-        number = re.sub(r"\D", "", variant).zfill(2)
+        design = folder.split("/")[3]
+        number = str(DESIGN_NUMBER.get(design) or re.sub(r"\D", "", design) or 0).zfill(2)
         tri = read_stl(stl)
         profile = silhouette(tri)
         path = os.path.join(folder, part + ".json")
         meta = json.load(open(path, encoding="utf-8")) if os.path.exists(path) else {}
         defaults = DEFAULTS[kind]
         meta.setdefault("code", f"VG-{ABBREVIATION[kind]}-{number}")
-        meta.setdefault("name", {"en": f"{kind.capitalize()} {variant.upper()}", "ko": f"{defaults['ko']} {variant.upper()}"})
+        meta.setdefault("name", {"en": f"{design.capitalize()} {kind.capitalize()}", "ko": f"{design.capitalize()} {defaults['ko']}"})
         meta.setdefault("stats", defaults["stats"])
         meta["geometry"] = {
             "volume_mm3": round(volume(tri), 1),
