@@ -17,23 +17,28 @@
   var treeUrl = "https://api.github.com/repos/" + owner + "/" + repo + "/git/trees/" + branch + "?recursive=1";
 
   // Top to bottom, as the parts stack.
-  var TYPES = ["socket", "rotor", "axis"];
-  var TYPE_LABEL = { socket: ["Socket", "소켓"], rotor: ["Rotor", "로터"], axis: ["Axis", "액시스"] };
+  var TYPES = ["socket", "rotor", "spacer", "axis"];
+  var TYPE_LABEL = {
+    socket: ["Socket", "소켓"],
+    rotor: ["Rotor", "로터"],
+    spacer: ["Spacer", "스페이서"],
+    axis: ["Axis", "액시스"]
+  };
   var STATS = [
     ["attack", "공격", "ATK"],
     ["defense", "방어", "DEF"],
     ["stamina", "지구력", "STA"],
     ["balance", "균형", "BAL"]
   ];
-  // How much each part counts toward each stat. The Rotor hits, the Axis keeps spinning.
+  // How much each part counts toward each stat (each row sums to 1). The Rotor hits, the Axis keeps spinning.
   var WEIGHTS = {
-    attack: { rotor: 0.6, socket: 0.1, axis: 0.3 },
-    defense: { rotor: 0.6, socket: 0.3, axis: 0.1 },
-    stamina: { rotor: 0.2, socket: 0.2, axis: 0.6 },
-    balance: { rotor: 0.3, socket: 0.3, axis: 0.4 }
+    attack: { rotor: 0.55, socket: 0.1, spacer: 0.1, axis: 0.25 },
+    defense: { rotor: 0.5, socket: 0.25, spacer: 0.15, axis: 0.1 },
+    stamina: { rotor: 0.2, socket: 0.15, spacer: 0.15, axis: 0.5 },
+    balance: { rotor: 0.25, socket: 0.25, spacer: 0.2, axis: 0.3 }
   };
   var PALETTE = ["#e60012", "#36f1ff", "#ffd400", "#f2f2f2", "#262636", "#ff3df2", "#39d98a", "#ff8a00"];
-  var DEFAULT_COLORS = { socket: "#f2f2f2", rotor: "#e60012", axis: "#36f1ff" };
+  var DEFAULT_COLORS = { socket: "#f2f2f2", rotor: "#e60012", spacer: "#ffd400", axis: "#36f1ff" };
   var CATEGORY = {
     vor: ["Vor parts", "팽이 부품", "VR"],
     launcher: ["Launcher", "런처", "LN"],
@@ -41,10 +46,10 @@
   };
   var PLA_G_PER_CM3 = 1.24;
   var SHELL_SHARE = 0.35;
-  var EXPLODE_OFFSET = { socket: 20, rotor: 0, axis: -10 };
+  var EXPLODE_OFFSET = { socket: 14, rotor: 0, spacer: -6, axis: -12 };
 
   var state = { pick: {}, color: {}, infill: 20, explode: 1 };
-  var vorParts = { socket: [], rotor: [], axis: [] };
+  var vorParts = { socket: [], rotor: [], spacer: [], axis: [] };
 
   // ---------- helpers ----------
 
@@ -150,6 +155,7 @@
       part.nameKo = (meta.name && meta.name.ko) || "";
       part.geometry = meta.geometry || null;
       part.stats = meta.stats || null;
+      part.quantity = meta.quantity || 1;
     });
   }
 
@@ -206,8 +212,8 @@
     if (withLabels) {
       target.appendChild(svg("line", { x1: 0, y1: -32, x2: 0, y2: 32, class: "axis-line" }));
     }
-    // Back to front: the Rotor hides the Socket when assembled.
-    ["socket", "axis", "rotor"].forEach(function (type) {
+    // Back to front: the Spacer hides the top of the Axis and the Rotor hides the Socket and the Spacer.
+    ["socket", "axis", "spacer", "rotor"].forEach(function (type) {
       var part = chosen[type];
       if (!part || !part.geometry) return;
       var offset = EXPLODE_OFFSET[type] * explode;
@@ -380,7 +386,7 @@
 
   function initBuilder() {
     TYPES.forEach(function (type) {
-      state.pick[type] = Math.max(0, vorParts[type].length - 1);
+      state.pick[type] = 0;
       state.color[type] = DEFAULT_COLORS[type];
     });
     document.getElementById("explode").addEventListener("input", function (event) {
@@ -422,6 +428,7 @@
     var sizes = part.files.map(function (f) { return f.ext.toUpperCase() + " " + formatSize(f.size); }).join(" · ");
     var info = sizes;
     if (part.geometry) info = "≈ " + massGrams(part, 20).toFixed(1) + " g @20% · " + sizes;
+    if (part.quantity > 1) info = "Print ×" + part.quantity + " · " + info;
     card.appendChild(el("p", "info", info));
 
     var actions = el("div", "actions");
@@ -455,32 +462,31 @@
     var catalog = document.getElementById("catalog");
     catalog.textContent = "";
 
-    // Vor parts first, in stack order, then every other group in folder order.
+    // One group per Vor design first (parts in stack order), then every other group in folder order.
     var order = [];
     var groups = {};
     parts.forEach(function (part) {
-      var key = part.type ? "vor" : part.group;
+      var key = part.type ? "vor/" + part.variant : part.group;
       if (!groups[key]) { groups[key] = []; order.push(key); }
       groups[key].push(part);
     });
-    order.sort(function (a, b) { return a === "vor" ? -1 : b === "vor" ? 1 : a < b ? -1 : 1; });
+    function rank(key) { return key.indexOf("vor/") === 0 ? 0 : 1; }
+    order.sort(function (a, b) { return rank(a) - rank(b) || (a < b ? -1 : 1); });
 
     order.forEach(function (key) {
       var list = groups[key];
-      var category = key === "vor" ? "vor" : key.split("/")[0];
-      var labels = CATEGORY[category] || [humanize(category), ""];
-      var title = labels[0];
-      if (key !== "vor") {
-        var variant = key.split("/").slice(1).join(" ");
-        if (variant) title += " " + variant.toUpperCase();
-      }
+      var segments = key.split("/");
+      var labels = CATEGORY[segments[0]] || [humanize(segments[0]), ""];
+      var variant = humanize(segments.slice(1).join(" "));
+      // "Launcher" + "Base Launcher" reads better as just "Base Launcher".
+      var title = !variant ? labels[0] : variant.toLowerCase().indexOf(segments[0]) >= 0 ? variant : labels[0] + " " + variant;
+      if (segments[0] === "vor") title = variant;
       var box = group(title, labels[1]);
       var cards = el("div", "cards");
-      if (key === "vor") {
-        list.sort(function (a, b) {
-          return TYPES.indexOf(a.type) - TYPES.indexOf(b.type) || (a.variant < b.variant ? -1 : 1);
-        });
-      }
+      list.sort(function (a, b) {
+        if (a.type) return TYPES.indexOf(a.type) - TYPES.indexOf(b.type);
+        return a.code < b.code ? -1 : 1;
+      });
       list.forEach(function (part) { cards.appendChild(partCard(part)); });
       box.appendChild(cards);
       catalog.appendChild(box);
