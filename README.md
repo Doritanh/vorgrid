@@ -10,6 +10,7 @@ Modular spinning tops to 3D print. Free and open source.
 - **Axis**: the tip, touching the Grid
 - **Socket**: the top, connecting the Vor to the Launcher
 - **Rotor**: the middle part, between Axis and Socket, hitting the other Vors
+- **Spacer**: the fourth part, between Rotor and Axis
 - **Launcher**: the tool that spins a Vor up
 - **Grid**: the arena where Vors fight
 
@@ -17,8 +18,8 @@ Modular spinning tops to 3D print. Free and open source.
 
 | Path | Content |
 |------|---------|
-| `models/vor/{axis,rotor,socket}/<variant>/` | Vor parts, STL (print) and STEP (edit) |
-| `models/launcher/<version>/` | Launcher parts, STL and STEP |
+| `models/vor/{axis,rotor,socket,spacer}/<design>/` | Vor parts (designs: `vortex`, `vyrn`), STL (print) and STEP (edit) |
+| `models/launcher/<launcher>/` | Launcher parts (currently `base-launcher`), STL and STEP |
 | `sources/` | Native SolidCraft (`.sc`) design files with the full parametric history |
 | `site/` | The GitHub Pages website (plain HTML, CSS and JS, no build step) |
 | `docs/` | [Repository layout and file formats](docs/repository-layout.md) |

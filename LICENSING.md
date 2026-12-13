@@ -12,7 +12,7 @@ Credit line to use: **"Vorgrid by Anthony Charrier, CC BY-SA 4.0"**, with a link
 ## What you can do
 
 - **Print** any part, for yourself or to sell. Selling printed parts is explicitly welcome.
-- **Sell original STL models that are compatible** with the Vorgrid base models (same Socket, Axis or Launcher interface, your own geometry). Compatible models are your own work and can be sold under your own terms.
+- **Sell original STL models that are compatible** with the Vorgrid base models (same Socket, Spacer, Axis or Launcher interface, your own geometry). Compatible models are your own work and can be sold under your own terms.
 - **Modify** the models and share your changes. A modified copy of a Vorgrid model is an adaptation, so it must be shared under CC BY-SA 4.0 with credit (this is the "ShareAlike" part of the license).
 
 ## The one rule for this repository
