@@ -2,13 +2,14 @@
 
 For every part it measures the STL (volume, bounding box) and extracts the outer silhouette as a
 half profile of (radius, z) points, in assembled coordinates, which the website's assembler draws.
-Hand-written keys (code, name, stats) are kept. Usage: python3 tools/build-part-meta.py
+Hand-written keys (code, name, stats) are kept. Usage: python3 tools/build-part-meta.py [MODELS_DIR]
 """
 import glob
 import json
 import os
 import re
 import struct
+import sys
 
 import numpy as np
 
@@ -76,12 +77,11 @@ def simplify(points, tolerance):
     return [points[0], points[-1]]
 
 
-def main():
-    for stl in sorted(glob.glob("models/vor/*/*/*.stl")):
+def main(models="models"):
+    for stl in sorted(glob.glob(os.path.join(models, "vor", "*", "*", "*.stl"))):
         folder = os.path.dirname(stl)
         part = os.path.splitext(os.path.basename(stl))[0]
-        kind = folder.split("/")[2]
-        design = folder.split("/")[3]
+        _, kind, design = os.path.relpath(folder, models).split(os.sep)
         number = str(DESIGN_NUMBER.get(design) or re.sub(r"\D", "", design) or 0).zfill(2)
         tri = read_stl(stl)
         profile = silhouette(tri)
@@ -105,4 +105,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    main(*sys.argv[1:2])

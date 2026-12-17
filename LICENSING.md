@@ -5,7 +5,7 @@ Vorgrid is free and open source. Two licenses apply, depending on what a file is
 | What | Where | License |
 |------|-------|---------|
 | 3D models, design sources, documentation | `models/`, `sources/`, `docs/`, `README.md`, this file | [CC BY-SA 4.0](LICENSES/CC-BY-SA-4.0.txt) |
-| Code (website, automation) | `site/`, `.github/` | [MIT](LICENSE) |
+| Code (website, automation, tools) | `site/`, `.github/`, `tools/` | [MIT](LICENSE) |
 
 Credit line to use: **"Vorgrid by Anthony Charrier, CC BY-SA 4.0"**, with a link to this repository.
 

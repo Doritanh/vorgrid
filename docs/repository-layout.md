@@ -27,6 +27,10 @@ models/
     <launcher>/<part>.stl|step|json
 sources/
   <design or launcher>.sc
+tools/
+  build-models.py          rebuilds models/ from sources/
+  build-part-meta.py       refreshes the geometry block of the Vor part descriptions
+  check-printability.py    overhangs and bridges per print orientation
 ```
 
 - `<design>` is the lowercase name of a Vor design (`vortex`, `vyrn`). Parts of different designs can be mixed in the builder.
@@ -47,3 +51,5 @@ sources/
 3MF is the modern replacement for STL (carries units, smaller files) and is a good addition later. STEP stays the right format for sharing editable designs.
 
 STL parts are exported in their assembled position. Orient them in your slicer.
+
+`tools/build-models.py` is the only way models are produced: it opens each source with `solidcraft-cli`, exports every part to the folder above and then runs `tools/build-part-meta.py`. A source named after a Launcher in the `LAUNCHERS` table of that script is a Launcher; any other source is a Vor design with the four bodies `Axis`, `Rotor`, `Socket` and `Spacer`.

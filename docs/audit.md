@@ -1,0 +1,84 @@
+# Audit
+
+Audit of the models, sources, tooling and website as of 2026-12-14 (commit `c436c7b`), followed by a cleanup of the sources the same day. The rules it checks are in [AGENTS.md](../AGENTS.md). Findings marked **Done** were fixed in the sources; the others are open.
+
+## Method
+
+- **STL**: with `tools/check-printability.py`, which reads every binary STL in `models/` and measured watertightness, volume and bounding box. For each part and each of the six axis-aligned orientations, summed the area of downward faces that are not on the bed: **flat** (a bridge, normal within 8° of straight down) and **sloped** (more than 46° from vertical, so exact 45° faces are not counted).
+- **Sources**: read the three `.sc` files (features, parameters, sketches) and, for `vyrn.sc`, the live design in SolidCraft.
+- **Sync**: compared the volumes of the Vyrn STLs with the live design (differences under 1 mm³, so they are in sync).
+- **Not checked**: wall thickness, clearances on a real print, and the fit of the Vors in the Launcher. Nothing was test printed.
+
+## Result for the rules
+
+| Rule | Result |
+|------|--------|
+| Only printed parts | **Met.** No bought part is active in any design. The Launcher history still contains a 6807-2RS bearing, steel balls and a leaf spring, all suppressed and replaced by printed rollers and flexures (deleted in the cleanup, findings 9 and 10). |
+| Print without support | **Mostly met.** Every part has an orientation with little or no overhang (table below). Remaining problems are listed as findings 1 to 5. |
+
+## Print orientation per part
+
+"Up" is the direction of +Z of the exported STL, which is the assembled position. Overhang is measured at 46° and over, in mm². Bed is the flat contact area.
+
+| Part | Print with | Bed | Flat overhang | Sloped overhang | Verdict |
+|------|-----------|-----|---------------|-----------------|---------|
+| Vor / Rotor Vortex | as exported | 1160 | 0 | 0 | OK |
+| Vor / Rotor Vyrn | as exported | 1214 | 0 | 223 | Fix: bottom edge is a round (finding 2) |
+| Vor / Socket Vortex | flipped (top down) | 732 | 0 | 69 | OK, 1 mm round on the bed edge |
+| Vor / Socket Vyrn | as exported | 679 | 151 | 0 | Bridges (finding 3) |
+| Vor / Spacer Vortex | as exported | 242 | 35 | 0 | OK, 7.5 mm bridge (finding 3) |
+| Vor / Spacer Vyrn | as exported | 251 | 35 | 11 | OK, 7.5 mm bridge (finding 3) |
+| Vor / Axis Vortex | as exported | **0.1** | 0 | 4 | **Fix: needle point on the bed** (finding 1) |
+| Vor / Axis Vyrn | as exported | 30 | 0 | 7 | OK, small bed, use a brim |
+| Launcher / Housing | as exported | 2620 | 71 | 0 | OK |
+| Launcher / Cover | flipped | 4402 | 7 | 240 | OK |
+| Launcher / Rotor | as exported | 523 | 29 | 0 | OK |
+| Launcher / Double gear | flipped | 1290 | 0 | 0 | OK |
+| Launcher / Rack | as exported | 1791 | 0 | 4 | OK |
+| Launcher / Hook holder | flipped | 319 | 21 | 2 | OK |
+| Launcher / Pawl | as exported | 133 | 0 | 0 | OK |
+| Launcher / Bearing ring | as exported | 180 | 0 | 0 | OK |
+| Launcher / Roller | as exported | 13 | 0 | 0 | OK, small bed |
+
+All STLs are watertight (no open or non-manifold edge).
+
+## Findings
+
+### Support and print
+
+1. **Vortex Axis ends in a point.** The tip radius is 0.17 mm, so the first layer has no area to stick to. Flatten the tip like the Vyrn Axis does with `axis_coupe`, or give it a small flat. Printing it upside down needs 248 mm² of support under the shelf at z = -6.
+2. **Vyrn Rotor has a 3 mm round on its bottom edge** (`rotor_conge`). The first millimetre of the round is more than 45° and is the 223 mm² of sloped overhang. The Vortex Rotor has the feature `Rotor chanfrein dessous` for this; the Vyrn file does not.
+3. **Flat roofs and lips (bridges).** The female bayonet bore of the Socket and the Spacer ends in a flat roof of 7.5 mm diameter (35 mm² each). The hook windows of the Socket have two flat undercuts (60 and 56 mm²) that are the lip the Launcher hooks under. They are short bridges (span not measured) and acceptable if the slicer bridges them well. A cone or teardrop roof removes the bore bridges.
+4. **Rounds on the bed side** (Vortex Socket `socket_conge` 1 mm, Vyrn Axis tip round): small, a 45° chamfer is cleaner.
+5. **Exported orientation is the assembled one**, so four parts (Vortex Socket, Launcher Cover, Double gear, Hook holder) must be flipped by the user. The README only says "orient them in your slicer". The website builder reads the assembled position from the STL, so changing the export orientation needs a separate field (for example `print_orientation` in the part's `.json`) or a separate print file.
+6. **Thin features not checked.** The Vyrn Socket (talons, ring with fangs, gem) is 176 000 triangles and a 7 MB STEP, and its small details may be under 1.2 mm.
+
+### Sources
+
+7. **Sketches were not fully constrained. Done.** All 65 under-constrained sketches (11 in `vyrn.sc`, all 54 in `base-launcher.sc`) now have 0 degrees of freedom, with the volume of every body unchanged. They were constrained with `sketch.auto_constrain` (tolerance 1e-6 mm, 1e-4 deg), which adds numeric dimensions named `k1`, `k2`, and so on. The sketches are constrained, not parametric: `base-launcher.sc` still has no user parameter, so the Launcher does not follow a change of a Vor interface. Two Vyrn sketches, `Attack blade profile` and `Wing envelope profile`, have their curves fixed instead, because re-solving them moves the geometry by 1e-8 mm and makes the `Wing fillets` feature fail.
+8. **Skipped fillet edges.** `Wing fillets` skips 8 edges and `Talon fillets` skips 1, because their faces are tangent. No error, but the rounds do not apply everywhere. The `Wing fillets` feature is fragile (see finding 7). Open.
+9. **Dead history. Done.** The 4 suppressed features of `vortex.sc` and `vyrn.sc` and the 125 of `base-launcher.sc` were deleted, with the 3 hub and tube parameters only they used. No active feature depended on them. Their sketches were left behind, so 21 more unused sketches of `base-launcher.sc` (among them the old `Housing outline` and `Cover outline`, replaced by the `T` outlines) were deleted afterwards. One stale name, `Ressort cliquet`, remains in the saved list of hidden bodies of `base-launcher.sc`; SolidCraft has no command to remove it and it does nothing.
+10. **The Launcher history named purchased parts. Done.** `Roulement 6807-2RS (achete)`, `Billes` and `Ressort lame` were deleted with the rest of the suppressed features.
+11. **Vyrn is a fork of Vortex.** `vyrn.sc` is `vortex.sc` plus 37 features (and without `Rotor underside chamfer`). The shared interface parameters are identical today (no difference in the common user parameters), which the builder needs. Nothing enforces it, so one edit in one file breaks the compatibility without a warning. Open.
+12. **Design names. Done.** The designs are named `Vortex`, `Vyrn` and `Base Launcher` (the root component), as the repository does.
+13. **Anonymous parameters.** Sketch dimensions appear as `d31` to `d125` and, since the constraints, `k1` to `k80` in each sketch. They are driven by named parameters or are plain numbers, so this is cosmetic. Open.
+
+### Naming and language
+
+14. **French in the sources. Done.** All user parameters, features, sketches and bodies of the three sources are now English and follow the README vocabulary, including the names kept inside the features. Parameters keep a `<part>_<quantity>` form (`rotor_radius`, `bayonet_lug_count`), the interface ones are prefixed `bayonet_`, `key_`, `window_`.
+15. **Vocabulary. Open question.** The Launcher features marked `T` (`T housing`, `T pawl spring`, `T clamp rib 1a`) come from a redesign whose name was not documented; the meaning of `T` was kept as is and should be spelled out or dropped.
+
+### Repository and tooling
+
+16. **Repository weight.** Open. `vyrn.sc` is 26 MB and `base-launcher.sc` is 8 MB, both binary zip files that change completely at each save. `.git` is already 91 MB with objects not yet packed. Each commit of `vyrn.sc` adds about 26 MB. `cache/bodies.bin` and `cache/preview.bin` inside the `.sc` appear to hold derived data; check whether they can be left out of the saved file.
+17. **Placeholder stats.** Open. The `stats` in the Vor `.json` files are starter values from `DEFAULTS` in `tools/build-part-meta.py`. For example the Vyrn Socket and the Vortex Socket have the same stats. They show on the website as if they were measured.
+18. **`tools/` was missing from the licence table** in `LICENSING.md`. Done: it is listed as code (MIT).
+19. **The pawl STL has 674 triangles. Open.** (the others have 18 000 to 176 000). It is a flat part and probably fine, but check its curved edges.
+
+## Suggested order
+
+1. Findings 1 and 2 (the two clear support problems), then `python3 tools/build-models.py`.
+2. Finding 5 (decide where print orientation lives).
+3. Finding 7 (turn the dimensions that matter into parameters, starting with the Launcher interfaces).
+4. Finding 15 (the `T` tag).
+5. Test print the bayonet, keys and hook windows to confirm the clearances, then update the checklist in `AGENTS.md`.

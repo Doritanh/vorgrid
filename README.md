@@ -22,6 +22,7 @@ Modular spinning tops to 3D print. Free and open source.
 | `models/launcher/<launcher>/` | Launcher parts (currently `base-launcher`), STL and STEP |
 | `sources/` | Native SolidCraft (`.sc`) design files with the full parametric history |
 | `site/` | The GitHub Pages website (plain HTML, CSS and JS, no build step) |
+| `tools/` | Scripts that rebuild `models/` from `sources/` and check that parts print without support |
 | `docs/` | [Repository layout and file formats](docs/repository-layout.md) |
 
 The website lists the downloads by reading this folder structure through the GitHub API. Add a part following the layout and it appears on the next deploy.
@@ -29,6 +30,13 @@ The website lists the downloads by reading this folder structure through the Git
 ## Print notes
 
 STL parts are exported in their assembled position; orient them in your slicer.
+
+## Rebuild the models
+
+```sh
+python3 tools/build-models.py                 # sources/*.sc -> models/ (needs solidcraft-cli)
+python3 tools/check-printability.py           # overhangs and bridges per print orientation
+```
 
 ## Run the website locally
 

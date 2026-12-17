@@ -1,0 +1,143 @@
+"""Rebuild the whole models/ tree from the SolidCraft sources in sources/.
+
+Every sources/<name>.sc is opened headless with solidcraft-cli and its parts are exported as STL (print)
+and STEP (edit) to the folder the layout in docs/repository-layout.md expects:
+
+- a Launcher listed in LAUNCHERS goes to models/launcher/<name>/<part>.*
+- any other source is a Vor design and goes to models/vor/<axis|rotor|socket|spacer>/<name>/<part>.*
+
+Nothing in models/ is touched unless every export succeeded. The part descriptions (.json) are kept when
+they exist; the geometry block of the Vor parts is refreshed by tools/build-part-meta.py at the end.
+
+Usage: python3 tools/build-models.py [--sources DIR] [--models DIR] [--only NAME]... [--prune] [--no-meta]
+"""
+import argparse
+import glob
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+
+# "fine" reproduces the mesh density of the STLs already published.
+QUALITY = "fine"
+
+VOR_PARTS = ("axis", "rotor", "socket", "spacer")
+
+# part file name -> (body in the source, part code, English name, copies to print)
+LAUNCHERS = {
+    "base-launcher": {
+        "housing": ("Housing", "VG-LN-01-01", "Housing", 1),
+        "cover": ("Cover", "VG-LN-01-02", "Cover", 1),
+        "rotor": ("Rotor", "VG-LN-01-03", "Rotor", 1),
+        "double-gear": ("Double gear", "VG-LN-01-04", "Double gear", 1),
+        "rack": ("Rack", "VG-LN-01-05", "Rack", 1),
+        "pawl": ("Pawl", "VG-LN-01-06", "Pawl", 1),
+        "hook-holder": ("Hook holder", "VG-LN-01-07", "Hook holder", 1),
+        "bearing-ring": ("Bearing ring", "VG-LN-01-08", "Bearing ring", 1),
+        "roller": ("Roller", "VG-LN-01-09", "Roller", 26),
+    },
+}
+
+
+def parts_of(source):
+    """Yield (path under models/ without extension, body name, description to create when missing)."""
+    name = os.path.splitext(os.path.basename(source))[0]
+    if name in LAUNCHERS:
+        for part, (body, code, label, quantity) in LAUNCHERS[name].items():
+            description = {"code": code, "name": {"en": label}}
+            if quantity > 1:
+                description["quantity"] = quantity
+            yield f"launcher/{name}/{part}", body, description
+    else:
+        for part in VOR_PARTS:
+            yield f"vor/{part}/{name}/{part}", part.capitalize(), None
+
+
+def export_source(source, parts, stage):
+    steps = []
+    for target, body, _ in parts:
+        base = os.path.join(stage, target)
+        os.makedirs(os.path.dirname(base), exist_ok=True)
+        steps.append({"command": "file.export_stl", "params": {"path": base + ".stl", "bodies": [body], "quality": QUALITY}})
+        steps.append({"command": "file.export_step", "params": {"path": base + ".step", "bodies": [body]}})
+    script = os.path.join(stage, os.path.basename(source) + ".steps.json")
+    report = os.path.join(stage, os.path.basename(source) + ".report.json")
+    with open(script, "w", encoding="utf-8") as handle:
+        json.dump(steps, handle)
+    run = subprocess.run(["solidcraft-cli", "run", script, "--in", source, "--results", "--quiet", "--json-out", report],
+                         capture_output=True, text=True)
+    if run.returncode != 0:
+        sys.exit(f"{source}: solidcraft-cli failed\n{run.stderr.strip()}")
+    with open(report, encoding="utf-8") as handle:
+        replies = json.load(handle)
+    for (target, body, _), (stl, step) in zip(parts, zip(replies[0::2], replies[1::2])):
+        if stl.get("skipped") or step.get("skipped"):
+            sys.exit(f"{source}: body '{body}' of {target} was not exported ({stl.get('skipped') or step.get('skipped')})")
+    for target, _, _ in parts:
+        for extension in (".stl", ".step"):
+            path = os.path.join(stage, target + extension)
+            if not os.path.isfile(path) or os.path.getsize(path) == 0:
+                sys.exit(f"{source}: {path} was not written")
+
+
+def write_description(path, description):
+    if os.path.exists(path) or description is None:
+        return
+    with open(path, "w", encoding="utf-8") as handle:
+        json.dump(description, handle, ensure_ascii=False, indent=1)
+        handle.write("\n")
+
+
+def prune(models, kept):
+    for folder, _dirs, files in os.walk(models, topdown=False):
+        for name in files:
+            path = os.path.join(folder, name)
+            if os.path.splitext(name)[1] in (".stl", ".step", ".json") and os.path.relpath(path, models) not in kept:
+                print("remove", path)
+                os.remove(path)
+        if folder != models and not os.listdir(folder):
+            os.rmdir(folder)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    parser.add_argument("--sources", default="sources")
+    parser.add_argument("--models", default="models")
+    parser.add_argument("--only", action="append", default=[], help="rebuild only this source (name without .sc)")
+    parser.add_argument("--prune", action="store_true", help="delete model files no source produces any more")
+    parser.add_argument("--no-meta", action="store_true", help="skip tools/build-part-meta.py")
+    arguments = parser.parse_args()
+    if not shutil.which("solidcraft-cli"):
+        sys.exit("solidcraft-cli not found in PATH")
+    sources = [s for s in sorted(glob.glob(os.path.join(arguments.sources, "*.sc")))
+               if not arguments.only or os.path.splitext(os.path.basename(s))[0] in arguments.only]
+    if not sources:
+        sys.exit("no source to build")
+
+    models = os.path.abspath(arguments.models)
+    produced = {}
+    with tempfile.TemporaryDirectory() as stage:
+        for source in sources:
+            parts = list(parts_of(source))
+            print(f"{source}: {len(parts)} parts")
+            export_source(os.path.abspath(source), parts, stage)
+            produced.update({target: description for target, _, description in parts})
+        for target, description in produced.items():
+            destination = os.path.join(models, target)
+            os.makedirs(os.path.dirname(destination), exist_ok=True)
+            for extension in (".stl", ".step"):
+                shutil.move(os.path.join(stage, target + extension), destination + extension)
+            write_description(destination + ".json", description)
+
+    kept = {target + extension for target in produced for extension in (".stl", ".step", ".json")}
+    if arguments.prune:
+        prune(models, kept)
+    if not arguments.no_meta:
+        subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "build-part-meta.py"), models],
+                       check=True)
+
+
+if __name__ == "__main__":
+    main()
