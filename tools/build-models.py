@@ -25,7 +25,10 @@ QUALITY = "fine"
 
 VOR_PARTS = ("axis", "rotor", "socket", "spacer")
 
-# part file name -> (body in the source, part code, English name, copies to print)
+# The bearing is printed in place, so the race, the ring and the 26 rollers are exported as one object.
+BEARING_BODIES = ["Outer race", "Bearing ring", "Roller"] + [f"Roller ({number})" for number in range(2, 27)]
+
+# part file name -> (body in the source or list of bodies exported together, part code, English name, copies to print)
 LAUNCHERS = {
     "base-launcher": {
         "housing": ("Housing", "VG-LN-01-01", "Housing", 1),
@@ -35,8 +38,7 @@ LAUNCHERS = {
         "rack": ("Rack", "VG-LN-01-05", "Rack", 1),
         "pawl": ("Pawl", "VG-LN-01-06", "Pawl", 1),
         "hook-holder": ("Hook holder", "VG-LN-01-07", "Hook holder", 1),
-        "bearing-ring": ("Bearing ring", "VG-LN-01-08", "Bearing ring", 1),
-        "roller": ("Roller", "VG-LN-01-09", "Roller", 26),
+        "bearing": (BEARING_BODIES, "VG-LN-01-08", "Bearing", 1),
     },
 }
 
@@ -55,13 +57,17 @@ def parts_of(source):
             yield f"vor/{part}/{name}/{part}", part.capitalize(), None
 
 
+def bodies_of(body):
+    return list(body) if isinstance(body, (list, tuple)) else [body]
+
+
 def export_source(source, parts, stage):
     steps = []
     for target, body, _ in parts:
         base = os.path.join(stage, target)
         os.makedirs(os.path.dirname(base), exist_ok=True)
-        steps.append({"command": "file.export_stl", "params": {"path": base + ".stl", "bodies": [body], "quality": QUALITY}})
-        steps.append({"command": "file.export_step", "params": {"path": base + ".step", "bodies": [body]}})
+        steps.append({"command": "file.export_stl", "params": {"path": base + ".stl", "bodies": bodies_of(body), "quality": QUALITY}})
+        steps.append({"command": "file.export_step", "params": {"path": base + ".step", "bodies": bodies_of(body)}})
     script = os.path.join(stage, os.path.basename(source) + ".steps.json")
     report = os.path.join(stage, os.path.basename(source) + ".report.json")
     with open(script, "w", encoding="utf-8") as handle:
@@ -74,7 +80,7 @@ def export_source(source, parts, stage):
         replies = json.load(handle)
     for (target, body, _), (stl, step) in zip(parts, zip(replies[0::2], replies[1::2])):
         if stl.get("skipped") or step.get("skipped"):
-            sys.exit(f"{source}: body '{body}' of {target} was not exported ({stl.get('skipped') or step.get('skipped')})")
+            sys.exit(f"{source}: bodies {bodies_of(body)} of {target} were not exported ({stl.get('skipped') or step.get('skipped')})")
     for target, _, _ in parts:
         for extension in (".stl", ".step"):
             path = os.path.join(stage, target + extension)

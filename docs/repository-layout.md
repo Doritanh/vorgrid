@@ -37,7 +37,7 @@ tools/
 - `<launcher>` is the lowercase kebab-case name of a Launcher (`base-launcher`). Other Launchers can be added next to it.
 - `<part>` is a lowercase kebab-case English name such as `double-gear`.
 - A part ships in files with the same base name: `.stl` (print) and `.step` (edit), plus an optional `.json` with its code, name and, for Vor parts, stats (`tools/build-part-meta.py` fills in the geometry).
-- `quantity` in a part's `.json` tells how many copies to print (the Launcher roller is printed 26 times).
+- `quantity` in a part's `.json` tells how many copies to print (the website shows it as "Print ×N"); no part uses it today.
 - Add `models/grid/...` the same way when the Grid models arrive.
 
 ## Formats
