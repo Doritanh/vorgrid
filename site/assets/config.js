@@ -4,5 +4,7 @@ window.VORGRID_CONFIG = {
   repo: "vorgrid",
   branch: "main",
   modelsRoot: "models/",
-  sourcesRoot: "sources/"
+  sourcesRoot: "sources/",
+  // Vor designs kept off the website until they are ready (folder names under models/vor/*/).
+  hiddenDesigns: ["horix"]
 };

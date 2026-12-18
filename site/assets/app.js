@@ -132,6 +132,7 @@
       }
       byKey[key].files.push({ ext: ext, path: entry.path, size: entry.size || 0 });
     });
+    var hidden = cfg.hiddenDesigns || [];
     return Object.keys(byKey).sort().map(function (key) {
       var part = byKey[key];
       var segments = part.dir.slice(cfg.modelsRoot.length).split("/");
@@ -140,6 +141,8 @@
       part.variant = part.type ? segments[2] : segments[1];
       part.group = segments.join("/");
       return part;
+    }).filter(function (part) {
+      return !(part.type && hidden.indexOf(part.variant) >= 0);
     });
   }
 
@@ -442,7 +445,7 @@
       use.addEventListener("click", function () {
         state.pick[part.type] = vorParts[part.type].indexOf(part);
         refresh();
-        document.getElementById("build").scrollIntoView({ behavior: "smooth" });
+        showTab("build", true);
       });
       actions.appendChild(use);
     }
@@ -458,9 +461,31 @@
     return node;
   }
 
+  function catalogGroup(key, list) {
+    var segments = key.split("/");
+    var labels = CATEGORY[segments[0]] || [humanize(segments[0]), ""];
+    var variant = humanize(segments.slice(1).join(" "));
+    // "Launcher" + "Base Launcher" reads better as just "Base Launcher".
+    var title = !variant ? labels[0] : variant.toLowerCase().indexOf(segments[0]) >= 0 ? variant : labels[0] + " " + variant;
+    if (segments[0] === "vor") title = variant;
+    var box = group(title, labels[1]);
+    var cards = el("div", "cards");
+    list.sort(function (a, b) {
+      if (a.type) return TYPES.indexOf(a.type) - TYPES.indexOf(b.type);
+      return a.code < b.code ? -1 : 1;
+    });
+    list.forEach(function (part) { cards.appendChild(partCard(part)); });
+    box.appendChild(cards);
+    return box;
+  }
+
+  // Each category has its own tab; a category without a tab goes to the Info tab.
+  var CATALOG_TARGET = { vor: "catalog-vor", launcher: "catalog-launcher", grid: "catalog-grid" };
+
   function renderCatalog(parts, entries) {
-    var catalog = document.getElementById("catalog");
-    catalog.textContent = "";
+    ["catalog-vor", "catalog-launcher", "catalog-grid", "catalog-sources", "catalog-other"].forEach(function (id) {
+      document.getElementById(id).textContent = "";
+    });
 
     // One group per Vor design first (parts in stack order), then every other group in folder order.
     var order = [];
@@ -474,22 +499,8 @@
     order.sort(function (a, b) { return rank(a) - rank(b) || (a < b ? -1 : 1); });
 
     order.forEach(function (key) {
-      var list = groups[key];
-      var segments = key.split("/");
-      var labels = CATEGORY[segments[0]] || [humanize(segments[0]), ""];
-      var variant = humanize(segments.slice(1).join(" "));
-      // "Launcher" + "Base Launcher" reads better as just "Base Launcher".
-      var title = !variant ? labels[0] : variant.toLowerCase().indexOf(segments[0]) >= 0 ? variant : labels[0] + " " + variant;
-      if (segments[0] === "vor") title = variant;
-      var box = group(title, labels[1]);
-      var cards = el("div", "cards");
-      list.sort(function (a, b) {
-        if (a.type) return TYPES.indexOf(a.type) - TYPES.indexOf(b.type);
-        return a.code < b.code ? -1 : 1;
-      });
-      list.forEach(function (part) { cards.appendChild(partCard(part)); });
-      box.appendChild(cards);
-      catalog.appendChild(box);
+      var target = CATALOG_TARGET[key.split("/")[0]] || "catalog-other";
+      document.getElementById(target).appendChild(catalogGroup(key, groups[key]));
     });
 
     var sources = entries.filter(function (e) {
@@ -507,18 +518,84 @@
         list.appendChild(item);
       });
       box.appendChild(list);
-      catalog.appendChild(box);
+      document.getElementById("catalog-sources").appendChild(box);
     }
-    if (!catalog.firstChild) catalog.appendChild(el("p", "error", "The box is empty for now."));
+
+    ["catalog-vor", "catalog-launcher"].forEach(function (id) {
+      var holder = document.getElementById(id);
+      if (!holder.firstChild) holder.appendChild(el("p", "error", "Nothing here yet."));
+    });
+    // The teaser gives way to the real files once the Grid has some.
+    document.getElementById("grid-teaser").hidden = !!document.getElementById("catalog-grid").firstChild;
+  }
+
+  // ---------- tabs ----------
+
+  var TABS = ["build", "vor-parts", "launcher", "grid", "info"];
+  // Links from before the tabs existed.
+  var LEGACY_TABS = { parts: "vor-parts", manual: "info", license: "info" };
+  var currentTab = null;
+
+  function showTab(name, scroll) {
+    if (TABS.indexOf(name) < 0) name = TABS[0];
+    TABS.forEach(function (tab) {
+      var active = tab === name;
+      document.getElementById("tab-" + tab).classList.toggle("active", active);
+      var link = document.getElementById("tab-link-" + tab);
+      link.setAttribute("aria-selected", String(active));
+      link.tabIndex = active ? 0 : -1;
+    });
+    if (window.location.hash !== "#" + name && (name !== TABS[0] || window.location.hash)) {
+      history.replaceState(null, "", "#" + name);
+    }
+    if (scroll && currentTab !== name) document.getElementById("tabs").scrollIntoView();
+    currentTab = name;
+  }
+
+  function tabFromHash() {
+    var name = window.location.hash.replace(/^#/, "");
+    return LEGACY_TABS[name] || name;
+  }
+
+  function initTabs() {
+    TABS.forEach(function (tab, index) {
+      var link = document.getElementById("tab-link-" + tab);
+      link.addEventListener("click", function (event) {
+        event.preventDefault();
+        showTab(tab, true);
+      });
+      // Arrow keys move between tabs, as in any tab list.
+      link.addEventListener("keydown", function (event) {
+        var step = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
+        if (!step) return;
+        event.preventDefault();
+        var next = TABS[(index + step + TABS.length) % TABS.length];
+        showTab(next, false);
+        document.getElementById("tab-link-" + next).focus();
+      });
+    });
+    window.addEventListener("hashchange", function () { showTab(tabFromHash(), true); });
+    var initial = tabFromHash();
+    showTab(initial, false);
+    if (initial !== TABS[0] && TABS.indexOf(initial) >= 0) document.getElementById("tabs").scrollIntoView();
   }
 
   // ---------- start ----------
 
   document.getElementById("repo-link").href = repoUrl;
-  document.getElementById("zip-link").href = repoUrl + "/archive/refs/heads/" + branch + ".zip";
-  document.getElementById("open-box").addEventListener("click", function () {
-    document.body.classList.add("opened");
+  Array.prototype.forEach.call(document.querySelectorAll("[data-repo]"), function (link) {
+    link.href = repoUrl + link.getAttribute("data-repo");
   });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-zip]"), function (link) {
+    link.href = repoUrl + "/archive/refs/heads/" + branch + ".zip";
+  });
+  document.getElementById("open-box").addEventListener("click", function (event) {
+    event.preventDefault();
+    document.body.classList.add("opened");
+    showTab("build", false);
+    document.getElementById("tabs").scrollIntoView();
+  });
+  initTabs();
 
   Promise.all([loadTree(), loadMeta()]).then(function (results) {
     var entries = results[0].tree || [];
@@ -533,12 +610,14 @@
     renderCatalog(parts, entries);
     initBuilder();
   }).catch(function () {
-    var catalog = document.getElementById("catalog");
-    catalog.textContent = "";
-    var message = el("p", "error", "Could not open the parts box. ");
-    var link = el("a", null, "Browse the files on GitHub instead.");
-    link.href = repoUrl + "/tree/" + branch + "/models";
-    message.appendChild(link);
-    catalog.appendChild(message);
+    ["catalog-vor", "catalog-launcher"].forEach(function (id) {
+      var catalog = document.getElementById(id);
+      catalog.textContent = "";
+      var message = el("p", "error", "Could not open the parts box. ");
+      var link = el("a", null, "Browse the files on GitHub instead.");
+      link.href = repoUrl + "/tree/" + branch + "/models";
+      message.appendChild(link);
+      catalog.appendChild(message);
+    });
   });
 })();

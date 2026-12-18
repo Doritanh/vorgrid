@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>VORGRID - Modular 3D-printed spinning top kit</title>
   <meta name="description" content="Vorgrid: an open source modular spinning top kit. Build your Vor, then download the free STL and STEP files and 3D print it.">
+  <script>document.documentElement.classList.add("js");</script>
   <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
@@ -38,7 +39,15 @@
 
 <main>
 
-  <section class="sheet" id="build">
+  <nav class="tabs" id="tabs" role="tablist" aria-label="Sections">
+    <a class="tab" role="tab" id="tab-link-build" href="#build" aria-controls="tab-build"><span>Build your Vor</span><small class="ko">조립</small></a>
+    <a class="tab" role="tab" id="tab-link-vor-parts" href="#vor-parts" aria-controls="tab-vor-parts"><span>Vor parts</span><small class="ko">부품</small></a>
+    <a class="tab" role="tab" id="tab-link-launcher" href="#launcher" aria-controls="tab-launcher"><span>Launcher</span><small class="ko">런처</small></a>
+    <a class="tab" role="tab" id="tab-link-grid" href="#grid" aria-controls="tab-grid"><span>Grid</span><small class="ko">그리드</small></a>
+    <a class="tab" role="tab" id="tab-link-info" href="#info" aria-controls="tab-info"><span>Info</span><small class="ko">정보</small></a>
+  </nav>
+
+  <section class="sheet panel" id="tab-build" role="tabpanel" aria-labelledby="tab-link-build">
     <div class="sheet-head"><span class="step-no">01</span><h2>Build your Vor <small class="ko">나만의 팽이 조립</small></h2></div>
     <div class="sheet-body">
       <noscript><p>The builder needs JavaScript. You can still download every part from <a href="https://github.com/Doritanh/vorgrid/tree/main/models">GitHub</a>.</p></noscript>
@@ -52,7 +61,7 @@
             <input type="range" id="explode" min="0" max="100" value="100">
           </label>
         </div>
-        <div class="panel">
+        <div class="panel-side">
           <div id="slots" class="slots"></div>
           <label class="range">
             <span>INFILL <small class="ko">채움률</small> <output id="infill-out">20%</output></span>
@@ -67,35 +76,51 @@
     </div>
   </section>
 
-  <section class="sheet" id="parts">
-    <div class="sheet-head"><span class="step-no">02</span><h2>Parts box <small class="ko">부품 상자</small></h2></div>
+  <section class="sheet panel" id="tab-vor-parts" role="tabpanel" aria-labelledby="tab-link-vor-parts">
+    <div class="sheet-head"><span class="step-no">02</span><h2>Vor parts <small class="ko">팽이 부품</small></h2></div>
     <div class="sheet-body">
-      <p class="lead">Everything is free. Take the <b>STL</b> to print, the <b>STEP</b> to edit in your CAD. The list reads the GitHub repository live, so new parts show up by themselves.</p>
-      <p><a class="btn alt" id="zip-link" href="https://github.com/Doritanh/vorgrid/archive/refs/heads/main.zip">DOWNLOAD EVERYTHING (.ZIP) <span class="ko">전체 다운로드</span></a></p>
-      <div id="catalog" aria-live="polite"><p class="loading">Opening the parts box<span class="blink">...</span></p></div>
+      <p class="lead">Everything is free. Take the <b>STL</b> to print, the <b>STEP</b> to edit in your CAD. The list reads the GitHub repository live, so new parts show up by themselves. <b>Use</b> sends a part to the builder.</p>
+      <p><a class="btn alt" data-zip href="https://github.com/Doritanh/vorgrid/archive/refs/heads/main.zip">DOWNLOAD EVERYTHING (.ZIP) <span class="ko">전체 다운로드</span></a></p>
+      <div class="catalog" id="catalog-vor" aria-live="polite"><p class="loading">Opening the parts box<span class="blink">...</span></p></div>
     </div>
   </section>
 
-  <section class="sheet" id="manual">
-    <div class="sheet-head"><span class="step-no">03</span><h2>Instructions <small class="ko">조립 설명서</small></h2></div>
-    <div class="sheet-body steps">
-      <div class="step"><span class="n">1</span><h3>Pick <small class="ko">선택</small></h3><p>Choose a Socket, a Rotor, a Spacer and an Axis in the builder. Colour and infill are yours to play with.</p></div>
-      <div class="step"><span class="n">2</span><h3>Print <small class="ko">출력</small></h3><p>Print each part with the STL. Files are exported in their assembled position, so orient them in your slicer. Use one filament colour per part for the full toy look.</p></div>
-      <div class="step"><span class="n">3</span><h3>Launch <small class="ko">발사</small></h3><p>Stack the four parts, plug the Socket into a Launcher, spin it up and let it go on the Grid.</p></div>
+  <section class="sheet panel" id="tab-launcher" role="tabpanel" aria-labelledby="tab-link-launcher">
+    <div class="sheet-head"><span class="step-no">03</span><h2>Launcher <small class="ko">런처</small></h2></div>
+    <div class="sheet-body">
+      <p class="lead">The Launcher spins a Vor up before you let it go. It is printed too: no bearing, spring or screw to buy. The bearing (race, ring and rollers) is a single file because it prints in place.</p>
+      <div class="catalog" id="catalog-launcher" aria-live="polite"><p class="loading">Opening the parts box<span class="blink">...</span></p></div>
     </div>
   </section>
 
-  <section class="sheet teaser" id="grid">
+  <section class="sheet panel teaser" id="tab-grid" role="tabpanel" aria-labelledby="tab-link-grid">
     <div class="sheet-head"><span class="step-no">04</span><h2>The Grid <small class="ko">그리드</small></h2></div>
     <div class="sheet-body">
-      <p><b>Coming soon.</b> <span class="ko">준비 중입니다.</span> The arena files are not ready yet.</p>
-      <div class="progress" role="img" aria-label="Loading, about a third done"><span></span></div>
+      <div id="grid-teaser">
+        <p><b>Coming soon.</b> <span class="ko">준비 중입니다.</span> The arena files are not ready yet.</p>
+        <div class="progress" role="img" aria-label="Loading, about a third done"><span></span></div>
+      </div>
+      <div class="catalog" id="catalog-grid" aria-live="polite"></div>
     </div>
   </section>
 
-  <section class="sheet" id="license">
-    <div class="sheet-head"><span class="step-no">&#9888;</span><h2>Fine print <small class="ko">라이선스</small></h2></div>
+  <section class="sheet panel" id="tab-info" role="tabpanel" aria-labelledby="tab-link-info">
+    <div class="sheet-head"><span class="step-no">i</span><h2>Info <small class="ko">정보</small></h2></div>
     <div class="sheet-body">
+      <h3 class="sub">Instructions <small class="ko">조립 설명서</small></h3>
+      <div class="steps">
+        <div class="step"><span class="n">1</span><h3>Pick <small class="ko">선택</small></h3><p>Choose a Socket, a Rotor, a Spacer and an Axis in the builder. Colour and infill are yours to play with.</p></div>
+        <div class="step"><span class="n">2</span><h3>Print <small class="ko">출력</small></h3><p>Print each part with the STL. Files are exported in their assembled position, so orient them in your slicer. Use one filament colour per part for the full toy look.</p></div>
+        <div class="step"><span class="n">3</span><h3>Launch <small class="ko">발사</small></h3><p>Stack the four parts, plug the Socket into a Launcher, spin it up and let it go on the Grid.</p></div>
+      </div>
+
+      <h3 class="sub">Downloads <small class="ko">다운로드</small></h3>
+      <p><a class="btn alt" data-zip href="https://github.com/Doritanh/vorgrid/archive/refs/heads/main.zip">DOWNLOAD EVERYTHING (.ZIP) <span class="ko">전체 다운로드</span></a>
+         <a class="btn" data-repo="" href="https://github.com/Doritanh/vorgrid">SOURCE ON GITHUB <span class="ko">깃허브</span></a></p>
+      <div class="catalog" id="catalog-sources"></div>
+      <div class="catalog" id="catalog-other"></div>
+
+      <h3 class="sub" id="license">Fine print <small class="ko">라이선스</small></h3>
       <ul>
         <li><b>Models, sources, docs:</b> <a href="https://creativecommons.org/licenses/by-sa/4.0/">Creative Commons BY-SA 4.0</a></li>
         <li><b>Code (this website):</b> <a href="https://github.com/Doritanh/vorgrid/blob/main/LICENSE">MIT</a></li>

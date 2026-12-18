@@ -39,6 +39,7 @@ tools/
 - A part ships in files with the same base name: `.stl` (print) and `.step` (edit), plus an optional `.json` with its code, name and, for Vor parts, stats (`tools/build-part-meta.py` fills in the geometry).
 - `quantity` in a part's `.json` tells how many copies to print (the website shows it as "Print ×N"); no part uses it today.
 - Add `models/grid/...` the same way when the Grid models arrive.
+- The website has one tab per category: the builder, `vor` parts, `launcher`, `grid` and an info tab with the instructions, the source files and the licences. A design whose folder name is in `hiddenDesigns` in `site/assets/config.js` stays in the repository but is kept off the website (`horix` for now).
 
 ## Formats
 
