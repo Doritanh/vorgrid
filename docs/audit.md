@@ -30,8 +30,8 @@ Audit of the models, sources, tooling and website as of 2026-12-14 (commit `c436
 | Vor / Spacer Vyrn | as exported | 251 | 35 | 11 | OK, 7.5 mm bridge (finding 3) |
 | Vor / Axis Vortex | as exported | **0.1** | 0 | 4 | **Fix: needle point on the bed** (finding 1) |
 | Vor / Axis Vyrn | as exported | 30 | 0 | 7 | OK, small bed, use a brim |
-| Launcher / Housing | as exported | 2620 | 71 | 0 | OK |
-| Launcher / Cover | flipped | 4402 | 7 | 240 | OK |
+| Launcher / Housing | as exported | 3073 | 8 | 0 | OK |
+| Launcher / Cover | flipped | 4848 | 0 | 248 | OK, 1.5 mm round on the bed edge (finding 4) |
 | Launcher / Rotor | as exported | 523 | 29 | 0 | OK |
 | Launcher / Double gear | flipped | 1290 | 0 | 0 | OK |
 | Launcher / Rack | as exported | 1791 | 0 | 4 | OK |
@@ -74,6 +74,8 @@ All STLs are watertight (no open or non-manifold edge).
 17. **Placeholder stats.** Open. The `stats` in the Vor `.json` files are starter values from `DEFAULTS` in `tools/build-part-meta.py`. For example the Vyrn Socket and the Vortex Socket have the same stats. They show on the website as if they were measured.
 18. **`tools/` was missing from the licence table** in `LICENSING.md`. Done: it is listed as code (MIT).
 19. **The pawl STL has 674 triangles. Open.** (the others have 18 000 to 176 000). It is a flat part and probably fine, but check its curved edges.
+
+20. **The Cover snap fit is not test printed. Open.** The Cover is held by a 10 mm skirt that wraps the top of the Housing, with four 8 mm beads (two per straight side) that snap into two grooves of the Housing. It replaces the end clips, their windows and the crush ribs of the Housing columns. The four pegs stay as loose locators. The values are untested: 0.15 mm radial gap between skirt and Housing, 0.2 mm interference (`cover_bead_depth` minus `cover_clearance`), 45° exit face. Print a Cover and a Housing top strip first, and tune `cover_bead_depth`, `cover_bead_length` and `housing_groove_depth`. PETG forgives the flex better than PLA. The Rack passage is split between the two parts so that neither prints a bridge: the Housing wall is open from the floor of the passage (`rack_slot_floor_z`) up to the rim, and the Cover skirt is open from its tip up to the roof of the passage (`rack_slot_roof_z`). The Housing is flared by `housing_flare_width` below a shoulder (`housing_shoulder_z`, `housing_shoulder_gap` under the skirt tip) so the skirt ends flush with the Housing wall and the Launcher is 3.5 mm wider and longer.
 
 ## Suggested order
 
