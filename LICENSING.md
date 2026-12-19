@@ -6,6 +6,7 @@ Vorgrid is free and open source. Two licenses apply, depending on what a file is
 |------|-------|---------|
 | 3D models, design sources, documentation | `models/`, `sources/`, `docs/`, `README.md`, this file | [CC BY-SA 4.0](LICENSES/CC-BY-SA-4.0.txt) |
 | Code (website, automation, tools) | `site/`, `.github/`, `tools/` | [MIT](LICENSE) |
+| Anton font, used for the name on the Launcher Cover | `sources/fonts/anton/` | [SIL OFL 1.1](sources/fonts/anton/OFL.txt) |
 
 Credit line to use: **"Vorgrid by Anthony Charrier, CC BY-SA 4.0"**, with a link to this repository.
 

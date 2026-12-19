@@ -27,6 +27,7 @@ models/
     <launcher>/<part>.stl|step|json
 sources/
   <design or launcher>.sc
+  fonts/<font>/            fonts used by text in the sources, with their licence
 tools/
   build-models.py          rebuilds models/ from sources/
   build-part-meta.py       refreshes the geometry block of the Vor part descriptions
@@ -38,6 +39,8 @@ tools/
 - `<part>` is a lowercase kebab-case English name such as `double-gear`.
 - A part ships in files with the same base name: `.stl` (print) and `.step` (edit), plus an optional `.json` with its code, name and, for Vor parts, stats (`tools/build-part-meta.py` fills in the geometry).
 - `quantity` in a part's `.json` tells how many copies to print (the website shows it as "Print ×N"); no part uses it today.
+- The name on the Cover is three flat inlays (`Logo VOR`, `Logo GRID`, `Logo shadow` in `base-launcher.sc`), one per colour, in a 0.6 mm recess of the Cover roof, which is the face on the bed. `cover.3mf` holds the Cover and the three inlays as the parts of one object: open it in the slicer and give each part its filament. `cover.stl` and `cover.step` are the Cover alone; printed that way the recess is a bridge of about 920 mm². `tools/build-models.py` writes the 3MF from its `MULTICOLOR` table.
+- The name is set in Anton (SIL Open Font License, `sources/fonts/anton/`). The text sketch `Cover logo profile` points at that file by absolute path, so after cloning the repository select the font again from `sources/fonts/anton/Anton-Regular.ttf` before editing the text.
 - Add `models/grid/...` the same way when the Grid models arrive.
 - The website has one tab per category: the builder, `vor` parts, `launcher`, `grid` and an info tab with the instructions, the source files and the licences. A design whose folder name is in `hiddenDesigns` in `site/assets/config.js` stays in the repository but is kept off the website (`horix` for now).
 
