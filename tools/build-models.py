@@ -15,10 +15,12 @@ import argparse
 import glob
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
 import tempfile
+import zipfile
 
 # "fine" reproduces the mesh density of the STLs already published.
 QUALITY = "fine"
@@ -40,6 +42,12 @@ LAUNCHERS = {
         "hook-holder": ("Hook holder", "VG-LN-01-07", "Hook holder", 1),
         "bearing": (BEARING_BODIES, "VG-LN-01-08", "Bearing", 1),
     },
+}
+
+# part -> bodies printed together in several colours. They go into one 3MF object with one part per body, so a slicer
+# loads a single object and each part can be given its own filament (the STL and STEP of the part keep its own body).
+MULTICOLOR = {
+    "base-launcher": {"cover": ["Cover", "Logo VOR", "Logo GRID", "Logo shadow"]},
 }
 
 
@@ -68,6 +76,10 @@ def export_source(source, parts, stage):
         os.makedirs(os.path.dirname(base), exist_ok=True)
         steps.append({"command": "file.export_stl", "params": {"path": base + ".stl", "bodies": bodies_of(body), "quality": QUALITY}})
         steps.append({"command": "file.export_step", "params": {"path": base + ".step", "bodies": bodies_of(body)}})
+    multicolor = MULTICOLOR.get(os.path.splitext(os.path.basename(source))[0], {})
+    for part, bodies in multicolor.items():
+        base = os.path.join(stage, "launcher", os.path.splitext(os.path.basename(source))[0], part)
+        steps.append({"command": "file.export_3mf", "params": {"path": base + ".3mf", "bodies": bodies, "quality": QUALITY}})
     script = os.path.join(stage, os.path.basename(source) + ".steps.json")
     report = os.path.join(stage, os.path.basename(source) + ".report.json")
     with open(script, "w", encoding="utf-8") as handle:
@@ -78,7 +90,8 @@ def export_source(source, parts, stage):
         sys.exit(f"{source}: solidcraft-cli failed\n{run.stderr.strip()}")
     with open(report, encoding="utf-8") as handle:
         replies = json.load(handle)
-    for (target, body, _), (stl, step) in zip(parts, zip(replies[0::2], replies[1::2])):
+    count = 2 * len(parts)
+    for (target, body, _), (stl, step) in zip(parts, zip(replies[0:count:2], replies[1:count:2])):
         if stl.get("skipped") or step.get("skipped"):
             sys.exit(f"{source}: bodies {bodies_of(body)} of {target} were not exported ({stl.get('skipped') or step.get('skipped')})")
     for target, _, _ in parts:
@@ -86,6 +99,33 @@ def export_source(source, parts, stage):
             path = os.path.join(stage, target + extension)
             if not os.path.isfile(path) or os.path.getsize(path) == 0:
                 sys.exit(f"{source}: {path} was not written")
+    for part in multicolor:
+        path = os.path.join(stage, "launcher", os.path.splitext(os.path.basename(source))[0], part + ".3mf")
+        if not os.path.isfile(path) or os.path.getsize(path) == 0:
+            sys.exit(f"{source}: {path} was not written")
+        merge_into_one_object(path)
+
+
+def merge_into_one_object(path):
+    """Turn the objects of a 3MF into the parts of one object, so a slicer loads them together and not one by one."""
+    with zipfile.ZipFile(path) as archive:
+        entries = [(info, archive.read(info.filename)) for info in archive.infolist()]
+    rewritten = []
+    for info, data in entries:
+        if info.filename == "3D/3dmodel.model":
+            text = data.decode("utf-8")
+            ids = re.findall(r'<object id="(\d+)"', text)
+            if len(ids) < 2:
+                sys.exit(f"{path}: expected one object per body, found {len(ids)}")
+            whole = max(map(int, ids)) + 1
+            components = "".join(f'<component objectid="{number}"/>' for number in ids)
+            text = text.replace("</resources>", f'<object id="{whole}" type="model" name="Cover and logo"><components>{components}</components></object></resources>', 1)
+            text = re.sub(r"<build>.*?</build>", f'<build><item objectid="{whole}"/></build>', text, count=1, flags=re.S)
+            data = text.encode("utf-8")
+        rewritten.append((info, data))
+    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as archive:
+        for info, data in rewritten:
+            archive.writestr(info.filename, data)
 
 
 def write_description(path, description):
@@ -100,7 +140,7 @@ def prune(models, kept):
     for folder, _dirs, files in os.walk(models, topdown=False):
         for name in files:
             path = os.path.join(folder, name)
-            if os.path.splitext(name)[1] in (".stl", ".step", ".json") and os.path.relpath(path, models) not in kept:
+            if os.path.splitext(name)[1] in (".stl", ".step", ".3mf", ".json") and os.path.relpath(path, models) not in kept:
                 print("remove", path)
                 os.remove(path)
         if folder != models and not os.listdir(folder):
@@ -133,11 +173,12 @@ def main():
         for target, description in produced.items():
             destination = os.path.join(models, target)
             os.makedirs(os.path.dirname(destination), exist_ok=True)
-            for extension in (".stl", ".step"):
-                shutil.move(os.path.join(stage, target + extension), destination + extension)
+            for extension in (".stl", ".step", ".3mf"):
+                if os.path.isfile(os.path.join(stage, target + extension)):
+                    shutil.move(os.path.join(stage, target + extension), destination + extension)
             write_description(destination + ".json", description)
 
-    kept = {target + extension for target in produced for extension in (".stl", ".step", ".json")}
+    kept = {target + extension for target in produced for extension in (".stl", ".step", ".3mf", ".json")}
     if arguments.prune:
         prune(models, kept)
     if not arguments.no_meta:
