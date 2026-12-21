@@ -42,7 +42,7 @@ python3 tools/check-printability.py           # overhangs and bridges per print 
 ## Run the website locally
 
 ```sh
-python3 .github/scripts/build-manifest.py site   # writes manifest.json and parts.json
+python3 .github/scripts/build-manifest.py site   # writes manifest.json, parts.json and the 3D meshes
 python3 -m http.server --directory site 8000
 ```
 

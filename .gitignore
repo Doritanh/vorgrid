@@ -4,3 +4,5 @@
 node_modules/
 site/manifest.json
 site/parts.json
+site/meshes/
+__pycache__/
