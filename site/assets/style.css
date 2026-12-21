@@ -66,6 +66,7 @@ b { font-weight: 800; }
 .btn:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 var(--ink); }
 .btn:focus-visible { outline: 3px solid var(--cyan); outline-offset: 2px; }
 .btn.alt { background: #fff; }
+.btn[aria-busy="true"] { opacity: 0.55; cursor: progress; }
 .btn.red { background: var(--red); color: #fff; }
 .btn.red:hover { color: #fff; }
 .btn.small { padding: 3px 10px; font-size: 13px; box-shadow: 3px 3px 0 var(--ink); }

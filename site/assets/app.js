@@ -107,6 +107,11 @@
     return rawBase + path.split("/").map(encodeURIComponent).join("/");
   }
 
+  // Every design has a rotor.stl: the saved file is prefixed with the folder of its design, Launcher or Grid.
+  function fileName(part, file) {
+    return part.dir.slice(part.dir.lastIndexOf("/") + 1) + "-" + part.base + "." + file.ext;
+  }
+
   function variantNumber(variant) {
     var digits = (variant || "").replace(/\D/g, "");
     return digits ? ("0" + digits).slice(-2) : "00";
@@ -492,7 +497,7 @@
       var row = el("div", "build-file");
       row.appendChild(el("span", "code", part.code));
       part.files.slice().sort(function (a, b) { return a.ext < b.ext ? -1 : 1; }).forEach(function (file) {
-        row.appendChild(downloadButton(file, part.base, true));
+        row.appendChild(downloadButton(file, fileName(part, file), true));
       });
       holder.appendChild(row);
     });
@@ -671,12 +676,41 @@
 
   // ---------- catalog ----------
 
-  function downloadButton(file, base, small) {
+  function downloadButton(file, name, small) {
     var link = el("a", "btn alt" + (small ? " small" : ""), file.ext.toUpperCase());
     link.href = downloadUrl(file.path);
-    link.setAttribute("download", base + "." + file.ext);
-    link.title = "Download " + base + "." + file.ext + " (" + formatSize(file.size) + ")";
+    link.setAttribute("download", name);
+    link.title = "Download " + name + " (" + formatSize(file.size) + ")";
+    link.addEventListener("click", function (event) {
+      // A modified click keeps its usual meaning, such as opening in a new tab.
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      save(link, name);
+    });
     return link;
+  }
+
+  // GitHub serves a STEP as text, and browsers ignore `download` across origins: the page fetches the file and
+  // saves it itself, so that every format downloads, under its own name.
+  function save(link, name) {
+    if (link.getAttribute("aria-busy") === "true") return;
+    link.setAttribute("aria-busy", "true");
+    fetch(link.href).then(function (response) {
+      if (!response.ok) throw new Error(link.href + " answered " + response.status);
+      return response.blob();
+    }).then(function (blob) {
+      var anchor = el("a");
+      anchor.href = URL.createObjectURL(new Blob([blob], { type: "application/octet-stream" }));
+      anchor.download = name;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      // Revoking at once cancels the download in some browsers.
+      setTimeout(function () { URL.revokeObjectURL(anchor.href); }, 60000);
+    }).catch(function (error) {
+      console.warn("Opening the file instead:", error.message);
+      window.location.href = link.href;
+    }).then(function () { link.removeAttribute("aria-busy"); });
   }
 
   function partCard(part) {
@@ -700,7 +734,7 @@
 
     var actions = el("div", "actions");
     part.files.slice().sort(function (a, b) { return a.ext < b.ext ? -1 : 1; }).forEach(function (file) {
-      actions.appendChild(downloadButton(file, part.base, true));
+      actions.appendChild(downloadButton(file, fileName(part, file), true));
     });
     if (part.type && part.geometry) {
       var use = el("button", "btn small red", "Use");
@@ -822,7 +856,7 @@
         var file = entry.path.slice(entry.path.lastIndexOf("/") + 1);
         item.appendChild(el("span", "name", humanize(file.replace(/\.[^.]+$/, ""))));
         item.appendChild(el("span", "info", formatSize(entry.size || 0)));
-        item.appendChild(downloadButton({ ext: file.split(".").pop(), path: entry.path, size: entry.size }, file.replace(/\.[^.]+$/, ""), true));
+        item.appendChild(downloadButton({ ext: file.split(".").pop(), path: entry.path, size: entry.size }, file, true));
         list.appendChild(item);
       });
       box.appendChild(list);
