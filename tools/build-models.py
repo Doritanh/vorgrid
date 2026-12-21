@@ -4,6 +4,7 @@ Every sources/<name>.sc is opened headless with solidcraft-cli and its parts are
 and STEP (edit) to the folder the layout in docs/repository-layout.md expects:
 
 - a Launcher listed in LAUNCHERS goes to models/launcher/<name>/<part>.*
+- a Grid listed in GRIDS goes to models/grid/<name>/<part>.*
 - any other source is a Vor design and goes to models/vor/<axis|rotor|socket|spacer>/<name>/<part>.*
 
 Nothing in models/ is touched unless every export succeeded. The part descriptions (.json) are kept when
@@ -44,6 +45,14 @@ LAUNCHERS = {
     },
 }
 
+# Same table for the Grid: part file name -> (body, part code, English name, copies to print).
+GRIDS = {
+    "base-grid": {
+        "block": ("Block", "VG-GR-01-01", "Block", 4),
+        "key": ("Key", "VG-GR-01-02", "Key", 12),
+    },
+}
+
 # part -> bodies printed together in several colours. They go into one 3MF object with one part per body, so a slicer
 # loads a single object and each part can be given its own filament (the STL and STEP of the part keep its own body).
 MULTICOLOR = {
@@ -54,15 +63,16 @@ MULTICOLOR = {
 def parts_of(source):
     """Yield (path under models/ without extension, body name, description to create when missing)."""
     name = os.path.splitext(os.path.basename(source))[0]
-    if name in LAUNCHERS:
-        for part, (body, code, label, quantity) in LAUNCHERS[name].items():
-            description = {"code": code, "name": {"en": label}}
-            if quantity > 1:
-                description["quantity"] = quantity
-            yield f"launcher/{name}/{part}", body, description
-    else:
-        for part in VOR_PARTS:
-            yield f"vor/{part}/{name}/{part}", part.capitalize(), None
+    for kind, table in (("launcher", LAUNCHERS), ("grid", GRIDS)):
+        if name in table:
+            for part, (body, code, label, quantity) in table[name].items():
+                description = {"code": code, "name": {"en": label}}
+                if quantity > 1:
+                    description["quantity"] = quantity
+                yield f"{kind}/{name}/{part}", body, description
+            return
+    for part in VOR_PARTS:
+        yield f"vor/{part}/{name}/{part}", part.capitalize(), None
 
 
 def bodies_of(body):

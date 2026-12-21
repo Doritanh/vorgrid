@@ -38,6 +38,8 @@ Audit of the models, sources, tooling and website as of 2026-12-14 (commit `c436
 | Launcher / Hook holder | flipped | 319 | 21 | 2 | OK |
 | Launcher / Pawl | as exported | 133 | 0 | 0 | OK |
 | Launcher / Bearing (race, ring, 26 rollers) | as exported | 715 | 0.1 | 0 | OK, printed in place (findings 21 and 22) |
+| Grid / Block | as exported | 2894 | 13874 | 0 | OK, the bridges are the roofs of the cavity under the playing surface, each 7.0 mm wide between two ring ribs and leaning at most 7 deg, and the 8 mm roofs of the key pockets; added after this audit |
+| Grid / Key | as exported | 101 | 0 | 0 | OK, a flat double dovetail 2.9 mm high; added after this audit |
 
 All STLs are watertight (no open or non-manifold edge).
 
