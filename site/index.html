@@ -22,7 +22,8 @@
     <div class="rays"></div>
     <div class="sun"></div>
     <div class="floor"></div>
-    <svg id="hero-vor" class="hero-vor" viewBox="-28 -25 56 50" role="img" aria-label="An exploded drawing of a Vor: Socket, Rotor, Spacer and Axis"></svg>
+    <svg id="hero-vor" class="hero-vor" viewBox="-28 -23 56 42" role="img" aria-label="An assembled Vor"></svg>
+    <canvas id="hero-3d" class="hero-3d" role="img" aria-label="An assembled Vor, spinning" hidden></canvas>
     <h1 class="logo"><span>VOR</span><span class="r">GRID</span></h1>
     <p class="subtitle">SPIN &middot; SMASH &middot; REPEAT <span class="ko">돌려라!</span></p>
     <div class="burst" aria-hidden="true"><span>FREE</span><span class="ko">무료</span><small>OPEN SOURCE</small></div>
@@ -53,8 +54,14 @@
       <noscript><p>The builder needs JavaScript. You can still download every part from <a href="https://github.com/Doritanh/vorgrid/tree/main/models">GitHub</a>.</p></noscript>
       <div class="builder">
         <div class="stage-wrap">
-          <div class="stage">
+          <div class="stage" id="stage-box">
+            <canvas id="stage-3d" class="stage-3d" role="img" aria-label="The Vor you are building in 3D, drag to turn it" hidden></canvas>
             <svg id="stage" viewBox="-38 -33 90 66" role="img" aria-label="Exploded view of the Vor you are building"></svg>
+            <figure class="inset" id="inset" hidden>
+              <canvas id="inset-3d" role="img" aria-label="The Vor you are building, assembled"></canvas>
+              <figcaption>ASSEMBLED <span class="ko">완성</span></figcaption>
+            </figure>
+            <span class="hint" id="stage-hint" hidden>DRAG TO TURN <span class="ko">돌려보기</span></span>
           </div>
           <label class="range explode">
             <span>EXPLODED VIEW <small class="ko">분해도</small></span>
@@ -138,6 +145,7 @@
 </footer>
 
 <script src="assets/config.js"></script>
+<script src="assets/render.js"></script>
 <script src="assets/app.js"></script>
 </body>
 </html>

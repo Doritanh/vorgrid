@@ -46,7 +46,17 @@
   };
   var PLA_G_PER_CM3 = 1.24;
   var SHELL_SHARE = 0.35;
+  // mm along the axis at full explosion, for the flat drawing and for the 3D one.
   var EXPLODE_OFFSET = { socket: 14, rotor: 0, spacer: -6, axis: -12 };
+  var EXPLODE_3D = { socket: 14, rotor: 0, spacer: -13, axis: -22 };
+  // Height the builder looks at, and its frame in mm: the Vor left of the middle, the labels on the right.
+  var STAGE_CENTER = -5.2;
+  var STAGE_VIEW = { x: -34, y: -40, width: 84, height: 80 };
+  // How much each part is seen from above on its card.
+  var CARD_PITCH = { socket: 0.75, rotor: 0.6, spacer: 0.35, axis: 0.2 };
+
+  var render = window.VorRender;
+  var reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   var state = { pick: {}, color: {}, infill: 20, explode: 1 };
   var vorParts = { socket: [], rotor: [], spacer: [], axis: [] };
@@ -209,32 +219,143 @@
     return result;
   }
 
-  function renderVor(target, withLabels, explode) {
-    while (target.firstChild) target.removeChild(target.firstChild);
-    var chosen = selection();
-    if (withLabels) {
-      target.appendChild(svg("line", { x1: 0, y1: -32, x2: 0, y2: 32, class: "axis-line" }));
-    }
+  function clear(node) {
+    while (node.firstChild) node.removeChild(node.firstChild);
+  }
+
+  // entries [{part, radius, y}], top to bottom. Labels that would overlap are pushed down, the leader follows.
+  function drawLabels(target, entries) {
+    var lowest = -Infinity;
+    entries.forEach(function (entry) {
+      var y = Math.max(entry.y, lowest + 7.5);
+      lowest = y;
+      target.appendChild(svg("polyline", { points: [entry.radius + 1.5, entry.y, 25.5, y, 27, y].join(" "), class: "leader" }));
+      var code = svg("text", { x: 28, y: y - 0.6 });
+      code.textContent = entry.part.code;
+      target.appendChild(code);
+      var type = svg("text", { x: 28, y: y + 2.6 });
+      type.textContent = TYPE_LABEL[entry.part.type][0].toUpperCase() + " " + TYPE_LABEL[entry.part.type][1];
+      target.appendChild(type);
+    });
+  }
+
+  // Flat drawing from the silhouettes: shown while the meshes load, and when the browser cannot draw in 3D.
+  function renderFlat(target, chosen, options) {
+    clear(target);
+    if (options.labels) target.appendChild(svg("line", { x1: 0, y1: -32, x2: 0, y2: 32, class: "axis-line" }));
     // Back to front: the Spacer hides the top of the Axis and the Rotor hides the Socket and the Spacer.
     ["socket", "axis", "spacer", "rotor"].forEach(function (type) {
       var part = chosen[type];
       if (!part || !part.geometry) return;
-      var offset = EXPLODE_OFFSET[type] * explode;
       var group = svg("g");
-      shadedPart(group, "shade-" + (withLabels ? "s-" : "h-") + type, part.geometry, state.color[type], offset);
+      shadedPart(group, options.id + type, part.geometry, options.colors[type], EXPLODE_OFFSET[type] * options.explode);
       target.appendChild(group);
-      if (withLabels) {
-        var g = part.geometry;
-        var y = -((g.z_min + g.z_max) / 2 + offset);
-        var edge = g.max_radius + 1.5;
-        target.appendChild(svg("line", { x1: edge, y1: y, x2: 27, y2: y, class: "leader" }));
-        var label = svg("text", { x: 28, y: y - 0.6 });
-        label.textContent = part.code;
-        target.appendChild(label);
-        var sub = svg("text", { x: 28, y: y + 2.6 });
-        sub.textContent = TYPE_LABEL[type][0].toUpperCase() + " " + TYPE_LABEL[type][1];
-        target.appendChild(sub);
-      }
+    });
+    if (!options.labels) return;
+    drawLabels(target, TYPES.filter(function (type) { return chosen[type] && chosen[type].geometry; }).map(function (type) {
+      var g = chosen[type].geometry;
+      return { part: chosen[type], radius: g.max_radius, y: -((g.z_min + g.z_max) / 2 + EXPLODE_OFFSET[type] * options.explode) };
+    }));
+  }
+
+  // ---------- 3D ----------
+
+  var meshes = {};
+
+  function loadMesh(part) {
+    var url = "meshes/" + part.dir.slice(cfg.modelsRoot.length) + "/" + part.base + ".vgm.gz";
+    if (!meshes[url]) meshes[url] = render.load(url);
+    return meshes[url];
+  }
+
+  // Resolves to [{part, mesh}]. It rejects when a mesh is missing, and the flat drawing stays.
+  function loadItems(parts) {
+    if (!render) return Promise.reject(new Error("This browser cannot draw in 3D"));
+    return Promise.all(parts.map(loadMesh)).then(function (loaded) {
+      return parts.map(function (part, i) { return { part: part, mesh: loaded[i] }; });
+    });
+  }
+
+  function paint(items, colors, explode) {
+    return items.map(function (item) {
+      return { mesh: item.mesh, color: colors[item.part.type], offset: EXPLODE_3D[item.part.type] * explode };
+    });
+  }
+
+  function bounds(items) {
+    return items.reduce(function (box, item) {
+      return {
+        zMin: Math.min(box.zMin, item.mesh.zMin),
+        zMax: Math.max(box.zMax, item.mesh.zMax),
+        radius: Math.max(box.radius, item.mesh.radius)
+      };
+    }, { zMin: Infinity, zMax: -Infinity, radius: 0 });
+  }
+
+  // A square frame around the whole items, which does not move while they are turned.
+  function steady(items, yaw, pitch) {
+    var box = bounds(items);
+    var size = 1.1 * Math.max(2 * box.radius, box.zMax - box.zMin);
+    return { yaw: yaw, pitch: pitch, center: (box.zMin + box.zMax) / 2, span: [size, size] };
+  }
+
+  // A frame as close as possible to the items seen at this pitch.
+  function tight(items, yaw, pitch) {
+    var box = bounds(items);
+    var height = 2 * box.radius * Math.abs(Math.sin(pitch)) + (box.zMax - box.zMin) * Math.cos(pitch);
+    return { yaw: yaw, pitch: pitch, center: (box.zMin + box.zMax) / 2, span: [2.15 * box.radius, 1.08 * height] };
+  }
+
+  // Dragging turns the view. A vertical swipe still scrolls the page on a touch screen (touch-action in style.css).
+  function turnable(node, angles, redraw) {
+    var from = null;
+    var queued = false;
+    node.classList.add("turnable");
+    node.addEventListener("pointerdown", function (event) {
+      from = { x: event.clientX, y: event.clientY, yaw: angles.yaw, pitch: angles.pitch };
+      node.setPointerCapture(event.pointerId);
+    });
+    node.addEventListener("pointermove", function (event) {
+      if (!from) return;
+      angles.yaw = from.yaw + (event.clientX - from.x) * 0.012;
+      angles.pitch = Math.max(-0.5, Math.min(Math.PI / 2, from.pitch + (event.clientY - from.y) * 0.01));
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(function () { queued = false; redraw(); });
+    });
+    ["pointerup", "pointercancel"].forEach(function (type) {
+      node.addEventListener(type, function () { from = null; });
+    });
+  }
+
+  // Calls draw when the node first comes near the screen, so a closed tab costs nothing until it is opened.
+  var nearScreen = null;
+  function whenNear(node, draw) {
+    nearScreen = nearScreen || new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (!entry.isIntersecting) return;
+        nearScreen.unobserve(entry.target);
+        entry.target.draw();
+      });
+    }, { rootMargin: "300px" });
+    node.draw = draw;
+    nearScreen.observe(node);
+  }
+
+  function reportFlat(error) {
+    console.warn("Keeping the flat drawing:", error.message);
+  }
+
+  // Replaces the flat drawing held by the node with a 3D one, once it is on screen.
+  function upgrade(node, parts, show) {
+    if (!render) return;
+    whenNear(node, function () {
+      loadItems(parts).then(function (items) {
+        var canvas = el("canvas");
+        clear(node);
+        node.appendChild(canvas);
+        show(canvas, items);
+      }).catch(reportFlat);
     });
   }
 
@@ -252,14 +373,18 @@
     });
     shadedPart(node, "thumb-" + part.code, g, DEFAULT_COLORS[part.type] || "#e60012", 0);
     holder.appendChild(node);
+    if (part.type) {
+      upgrade(holder, [part], function (canvas, items) {
+        render.draw(canvas, paint(items, DEFAULT_COLORS, 0), tight(items, 0.5, CARD_PITCH[part.type]));
+      });
+    }
     return holder;
   }
 
   // ---------- stats ----------
 
-  function computeStats() {
-    var chosen = selection();
-    var k = (state.infill - 20) / 80;
+  function computeStats(chosen, infill) {
+    var k = (infill - 20) / 80;
     var result = {};
     STATS.forEach(function (stat) {
       var key = stat[0];
@@ -287,20 +412,22 @@
     return row;
   }
 
-  function renderStats() {
-    var box = document.getElementById("stats");
+  function fillStats(box, chosen, infill) {
     box.textContent = "";
-    var values = computeStats();
+    var values = computeStats(chosen, infill);
     STATS.forEach(function (stat) { box.appendChild(statRow(stat, values[stat[0]], false)); });
-    var chosen = selection();
     var grams = 0;
-    TYPES.forEach(function (type) { if (chosen[type]) grams += massGrams(chosen[type], state.infill); });
+    TYPES.forEach(function (type) { if (chosen[type]) grams += massGrams(chosen[type], infill); });
     var weight = el("div", "stat weight");
     var label = el("span", "k", "무게");
     label.appendChild(el("small", null, "WEIGHT"));
     weight.appendChild(label);
     weight.appendChild(el("span", "v", "≈ " + grams.toFixed(1) + " g"));
     box.appendChild(weight);
+  }
+
+  function renderStats() {
+    fillStats(document.getElementById("stats"), selection(), state.infill);
   }
 
   // ---------- builder ----------
@@ -371,12 +498,148 @@
     });
   }
 
+  function chosenParts() {
+    var chosen = selection();
+    return TYPES.map(function (type) { return chosen[type]; }).filter(Boolean);
+  }
+
+  // items stay null until the meshes are there; request drops the answers of an older selection.
+  var stage = { yaw: -0.5, pitch: 0.25, items: null, request: 0 };
+  var hero = { items: null, request: 0, onScreen: true, running: false, drawnAt: 0 };
+
+  function show3d(flat, canvas, on) {
+    flat.style.display = on ? "none" : "";
+    canvas.hidden = !on;
+  }
+
+  function drawStage() {
+    var labels = document.getElementById("stage");
+    var canvas = document.getElementById("stage-3d");
+    var inset = document.getElementById("inset");
+    var box = document.getElementById("stage-box");
+    box.classList.toggle("is-3d", !!stage.items);
+    canvas.hidden = !stage.items;
+    document.getElementById("stage-hint").hidden = !stage.items;
+    if (!stage.items) {
+      inset.hidden = true;
+      labels.setAttribute("viewBox", "-38 -33 90 66");
+      renderFlat(labels, selection(), { id: "shade-s-", colors: state.color, explode: state.explode, labels: true });
+      return;
+    }
+    var view = STAGE_VIEW;
+    render.draw(canvas, paint(stage.items, state.color, state.explode), {
+      yaw: stage.yaw,
+      pitch: stage.pitch,
+      center: STAGE_CENTER,
+      span: [view.width, view.height],
+      shift: [-(view.x + view.width / 2), 0]
+    });
+    labels.setAttribute("viewBox", [view.x, view.y, view.width, view.height].join(" "));
+    clear(labels);
+    // Seen from too high, the parts hide each other and the labels point nowhere.
+    if (Math.abs(stage.pitch) < 0.7) {
+      drawLabels(labels, stage.items.map(function (item) {
+        var middle = (item.mesh.zMin + item.mesh.zMax) / 2 + EXPLODE_3D[item.part.type] * state.explode;
+        return { part: item.part, radius: item.mesh.radius, y: -(middle - STAGE_CENTER) * Math.cos(stage.pitch) };
+      }));
+    }
+    // The whole Vor stays in sight while it is taken apart.
+    inset.hidden = state.explode < 0.15;
+    if (!inset.hidden) {
+      render.draw(document.getElementById("inset-3d"), paint(stage.items, state.color, 0),
+        steady(stage.items, stage.yaw, Math.max(stage.pitch, 0.5)));
+    }
+  }
+
+  function updateStage() {
+    var request = ++stage.request;
+    drawStage();
+    loadItems(chosenParts()).then(function (items) {
+      if (request !== stage.request) return;
+      stage.items = items;
+      drawStage();
+    }).catch(function (error) {
+      if (request !== stage.request) return;
+      reportFlat(error);
+      stage.items = null;
+      drawStage();
+    });
+  }
+
+  function drawHero(time) {
+    var seconds = reducedMotion ? 0 : time / 1000;
+    var view = steady(hero.items, seconds * 0.7 - 0.6, 0.5);
+    view.span = [view.span[0] * 1.08, view.span[1] * 1.08];
+    view.lean = { azimuth: seconds * 1.6, angle: reducedMotion ? 0 : 0.11 };
+    view.ink = 1.6;
+    render.draw(document.getElementById("hero-3d"), paint(hero.items, state.color, 0), view);
+  }
+
+  // The top spins only while it is on screen, at about 30 frames a second to spare the battery.
+  function spinHero() {
+    if (hero.running || reducedMotion) return;
+    hero.running = true;
+    requestAnimationFrame(function tick(time) {
+      if (!hero.onScreen || !hero.items || document.hidden) {
+        hero.running = false;
+        return;
+      }
+      if (time - hero.drawnAt > 30) {
+        hero.drawnAt = time;
+        drawHero(time);
+      }
+      requestAnimationFrame(tick);
+    });
+  }
+
+  function updateHero() {
+    var request = ++hero.request;
+    var flat = document.getElementById("hero-vor");
+    var canvas = document.getElementById("hero-3d");
+    function drawFlat() {
+      hero.items = null;
+      show3d(flat, canvas, false);
+      renderFlat(flat, selection(), { id: "shade-h-", colors: state.color, explode: 0 });
+    }
+    if (!hero.items) drawFlat();
+    loadItems(chosenParts()).then(function (items) {
+      if (request !== hero.request) return;
+      hero.items = items;
+      show3d(flat, canvas, true);
+      drawHero(performance.now());
+      spinHero();
+    }).catch(function () {
+      if (request === hero.request) drawFlat();
+    });
+  }
+
+  function init3d() {
+    if (!render) return;
+    turnable(document.getElementById("stage-3d"), stage, drawStage);
+    var canvas = document.getElementById("hero-3d");
+    new IntersectionObserver(function (entries) {
+      hero.onScreen = entries[entries.length - 1].isIntersecting;
+      if (hero.onScreen && hero.items) spinHero();
+    }).observe(canvas.parentNode);
+    document.addEventListener("visibilitychange", function () {
+      if (!document.hidden && hero.items) spinHero();
+    });
+    var resize = null;
+    window.addEventListener("resize", function () {
+      clearTimeout(resize);
+      resize = setTimeout(function () {
+        if (stage.items) drawStage();
+        if (hero.items) drawHero(performance.now());
+      }, 150);
+    });
+  }
+
   function refresh() {
     renderSlots();
     renderStats();
     renderBuildFiles();
-    renderVor(document.getElementById("stage"), true, state.explode);
-    renderVor(document.getElementById("hero-vor"), false, 0.5);
+    updateStage();
+    updateHero();
   }
 
   function randomize() {
@@ -394,7 +657,7 @@
     });
     document.getElementById("explode").addEventListener("input", function (event) {
       state.explode = event.target.value / 100;
-      renderVor(document.getElementById("stage"), true, state.explode);
+      drawStage();
     });
     document.getElementById("infill").addEventListener("input", function (event) {
       state.infill = Number(event.target.value);
@@ -402,6 +665,7 @@
       renderStats();
     });
     document.getElementById("random").addEventListener("click", randomize);
+    init3d();
     refresh();
   }
 
@@ -453,6 +717,47 @@
     return card;
   }
 
+  // The assembled Vor of one design, above its four parts.
+  function wholeVor(chosen, variant) {
+    var name = humanize(variant);
+    var parts = TYPES.map(function (type) { return chosen[type]; });
+    var card = el("article", "card whole");
+
+    var view = el("div", "showcase");
+    var flat = svg("svg", { viewBox: "-28 -19 56 38", role: "img", "aria-label": "The assembled " + name });
+    renderFlat(flat, chosen, { id: "whole-" + variant + "-", colors: DEFAULT_COLORS, explode: 0 });
+    view.appendChild(flat);
+    upgrade(view, parts, function (canvas, items) {
+      var angles = { yaw: -0.6, pitch: 0.36 };
+      function redraw() {
+        render.draw(canvas, paint(items, DEFAULT_COLORS, 0), steady(items, angles.yaw, angles.pitch));
+      }
+      canvas.setAttribute("role", "img");
+      canvas.setAttribute("aria-label", "The assembled " + name + ", drag to turn it");
+      turnable(canvas, angles, redraw);
+      redraw();
+    });
+    card.appendChild(view);
+
+    var side = el("div", "whole-side");
+    var title = el("h4", null, name);
+    title.appendChild(el("small", "ko", "완성품 ASSEMBLED"));
+    side.appendChild(title);
+    var stats = el("div", "stats");
+    fillStats(stats, chosen, 20);
+    side.appendChild(stats);
+    var use = el("button", "btn red", "Use this Vor");
+    use.type = "button";
+    use.addEventListener("click", function () {
+      TYPES.forEach(function (type) { state.pick[type] = vorParts[type].indexOf(chosen[type]); });
+      refresh();
+      showTab("build", true);
+    });
+    side.appendChild(use);
+    card.appendChild(side);
+    return card;
+  }
+
   function group(titleEn, titleKo) {
     var node = el("div", "group");
     var heading = el("h3", null, titleEn);
@@ -475,6 +780,9 @@
       return a.code < b.code ? -1 : 1;
     });
     list.forEach(function (part) { cards.appendChild(partCard(part)); });
+    var complete = {};
+    list.forEach(function (part) { if (part.type && part.geometry) complete[part.type] = part; });
+    if (Object.keys(complete).length === TYPES.length) box.appendChild(wholeVor(complete, segments[1]));
     box.appendChild(cards);
     return box;
   }
@@ -550,6 +858,7 @@
     }
     if (scroll && currentTab !== name) document.getElementById("tabs").scrollIntoView();
     currentTab = name;
+    if (name === "build" && stage.items) drawStage();
   }
 
   function tabFromHash() {

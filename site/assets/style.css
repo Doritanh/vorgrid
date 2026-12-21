@@ -25,6 +25,7 @@ body {
   background-size: 14px 14px;
 }
 
+[hidden] { display: none !important; }
 a { color: #0b3fd1; }
 a:hover { color: var(--red); }
 b { font-weight: 800; }
@@ -129,6 +130,12 @@ b { font-weight: 800; }
   filter: drop-shadow(0 12px 0 rgba(0, 0, 0, 0.35));
 }
 @keyframes wobble { 50% { transform: translateX(-50%) rotate(6deg); } }
+.hero-3d {
+  position: absolute; left: 50%; top: 0;
+  width: clamp(250px, 48vw, 450px); aspect-ratio: 1;
+  transform: translateX(-50%);
+  filter: drop-shadow(0 12px 0 rgba(0, 0, 0, 0.35));
+}
 
 .logo {
   position: absolute; left: 4%; bottom: 17%;
@@ -264,8 +271,40 @@ b { font-weight: 800; }
   pointer-events: none;
 }
 .stage svg { position: relative; z-index: 1; display: block; width: 100%; height: 100%; }
+.stage-3d { position: absolute; inset: 0; z-index: 1; display: block; width: 100%; height: 100%; }
+.stage.is-3d svg { z-index: 2; pointer-events: none; }
+/* The sun follows the Vor, which leaves room for the labels on its right. It is dimmed so that it does not read as a
+   red part behind the real ones. */
+.stage.is-3d {
+  aspect-ratio: 1;
+  background:
+    radial-gradient(circle at 41% 46%, rgba(230, 0, 18, 0.28) 0 38%, transparent 38.3%),
+    linear-gradient(#070722 0 70%, #1a0830 70%);
+}
+.turnable { cursor: grab; touch-action: pan-y; }
+.turnable:active { cursor: grabbing; }
+.inset {
+  position: absolute; z-index: 3; left: 8px; bottom: 8px;
+  width: 27%; margin: 0;
+  background: rgba(7, 7, 34, 0.9);
+  border: 2px solid var(--cyan);
+  pointer-events: none;
+}
+.inset canvas { display: block; width: 100%; aspect-ratio: 4 / 3; }
+.inset figcaption {
+  overflow: hidden;
+  padding: 1px 4px;
+  color: var(--ink); background: var(--cyan);
+  font: 700 10px/1.5 var(--mono); letter-spacing: 0.1em; white-space: nowrap;
+}
+.hint {
+  position: absolute; z-index: 3; top: 6px; left: 8px;
+  color: var(--cyan);
+  font: 700 10px/1.5 var(--mono); letter-spacing: 0.12em;
+  pointer-events: none;
+}
 .stage text { fill: var(--yellow); font: 700 2.3px var(--mono); letter-spacing: 0.1px; }
-.stage .leader { stroke: var(--cyan); stroke-width: 0.25; stroke-dasharray: 0.8 0.6; }
+.stage .leader { fill: none; stroke: var(--cyan); stroke-width: 0.25; stroke-dasharray: 0.8 0.6; }
 .stage .axis-line { stroke: rgba(255, 255, 255, 0.35); stroke-width: 0.2; stroke-dasharray: 1.2 1; }
 
 .range { display: block; margin-top: 14px; font: 700 13px/1.2 var(--mono); letter-spacing: 0.08em; }
@@ -343,6 +382,7 @@ b { font-weight: 800; }
   transform: rotate(-4deg);
 }
 .thumb {
+  position: relative;
   display: flex; align-items: center; justify-content: center;
   aspect-ratio: 16 / 10;
   color: rgba(255, 255, 255, 0.12);
@@ -352,6 +392,24 @@ b { font-weight: 800; }
   overflow: hidden;
 }
 .thumb svg { height: 88%; width: auto; }
+.thumb canvas, .showcase canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.whole { display: grid; grid-template-columns: 1.5fr 1fr; gap: 16px; margin-bottom: 22px; }
+.showcase {
+  position: relative;
+  display: flex; align-items: center; justify-content: center;
+  min-height: 300px;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 50% 50%, rgba(230, 0, 18, 0.28) 0 52%, transparent 52.3%),
+    linear-gradient(#070722 0 70%, #1a0830 70%);
+  border: 2px solid var(--ink);
+}
+.showcase svg { width: 90%; height: auto; }
+.whole-side { display: flex; flex-direction: column; justify-content: center; gap: 12px; }
+.card .whole-side h4 { font: 400 30px/1 var(--display); letter-spacing: 0.05em; text-transform: uppercase; }
+.card .whole-side h4 small { font: 700 12px var(--body); letter-spacing: 0; text-transform: none; }
+.whole-side .stats { margin: 0; }
+.whole-side .btn { align-self: flex-start; }
 .card h4 { margin: 0; font: 800 18px/1.15 var(--body); }
 .card h4 small { display: block; margin-top: 2px; color: #6b6652; font: 700 12px var(--body); }
 .card .info { margin: 0; color: #4a4636; font: 12px var(--mono); }
@@ -405,6 +463,9 @@ b { font-weight: 800; }
 
 @media (max-width: 800px) {
   .builder { grid-template-columns: 1fr; }
+  .whole { grid-template-columns: 1fr; }
+  .showcase { min-height: 260px; }
+  .inset figcaption { font-size: 8px; letter-spacing: 0; }
   .steps { grid-template-columns: 1fr; }
   .tab { padding: 6px 11px; font-size: 15px; }
   .tab small { display: none; }
