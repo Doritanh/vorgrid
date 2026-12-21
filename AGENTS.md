@@ -37,7 +37,7 @@ Vorgrid is a set of modular spinning tops (Vors) and their Launcher, designed to
 
 - `python3 tools/build-models.py` rebuilds `models/` from `sources/` (needs `solidcraft-cli`). Run it after saving a source; it leaves `models/` untouched if any export fails. Add `--prune` to delete files no source produces any more.
 - `python3 tools/check-printability.py [STL...]` reports watertightness, bed contact, bridges and overhangs per orientation. Run it on the parts you changed.
-- A new Launcher is registered in the `LAUNCHERS` table of `tools/build-models.py` (body name, code, name, copies to print). A new Vor design needs no change: name its source after the design and keep the four bodies `Axis`, `Rotor`, `Socket` and `Spacer`.
+- A new Launcher is registered in the `LAUNCHERS` table of `tools/build-models.py` (body name, code, name, copies to print). A new Vor design takes a number in the `DESIGN_NUMBER` table of `tools/build-part-meta.py` (its part codes): name its source after the design and keep the four bodies `Axis`, `Rotor`, `Socket` and `Spacer`.
 
 ## Repository process
 

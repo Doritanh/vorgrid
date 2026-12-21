@@ -7,7 +7,6 @@ Hand-written keys (code, name, stats) are kept. Usage: python3 tools/build-part-
 import glob
 import json
 import os
-import re
 import struct
 import sys
 
@@ -23,8 +22,8 @@ DEFAULTS = {
     "spacer": {"ko": "스페이서", "stats": {"attack": 1, "defense": 5, "stamina": 6, "balance": 7}},
 }
 ABBREVIATION = {"axis": "AX", "rotor": "RT", "socket": "SK", "spacer": "SP"}
-# The number in a part code is the order in which the Vor designs were released.
-DESIGN_NUMBER = {"vortex": 1, "vyrn": 2, "neurak": 3}
+# The number in a part code. It is never reused or changed, so that a printed part keeps its name.
+DESIGN_NUMBER = {"vortex": 1, "vyrn": 2, "neurak": 3, "horix": 4}
 
 
 def read_stl(path):
@@ -82,13 +81,15 @@ def main(models="models"):
         folder = os.path.dirname(stl)
         part = os.path.splitext(os.path.basename(stl))[0]
         _, kind, design = os.path.relpath(folder, models).split(os.sep)
-        number = str(DESIGN_NUMBER.get(design) or re.sub(r"\D", "", design) or 0).zfill(2)
         tri = read_stl(stl)
         profile = silhouette(tri)
         path = os.path.join(folder, part + ".json")
         meta = json.load(open(path, encoding="utf-8")) if os.path.exists(path) else {}
         defaults = DEFAULTS[kind]
-        meta.setdefault("code", f"VG-{ABBREVIATION[kind]}-{number}")
+        if "code" not in meta:
+            if design not in DESIGN_NUMBER:
+                sys.exit(f"{design}: give it a number in DESIGN_NUMBER of tools/build-part-meta.py")
+            meta["code"] = f"VG-{ABBREVIATION[kind]}-{DESIGN_NUMBER[design]:02d}"
         meta.setdefault("name", {"en": f"{design.capitalize()} {kind.capitalize()}", "ko": f"{design.capitalize()} {defaults['ko']}"})
         meta.setdefault("stats", defaults["stats"])
         meta["geometry"] = {

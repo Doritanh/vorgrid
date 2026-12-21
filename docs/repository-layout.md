@@ -36,7 +36,7 @@ tools/
   check-printability.py    overhangs and bridges per print orientation
 ```
 
-- `<design>` is the lowercase name of a Vor design (`vortex`, `vyrn`, `neurak`). Parts of different designs can be mixed in the builder.
+- `<design>` is the lowercase name of a Vor design (`vortex`, `vyrn`, `neurak`, `horix`). Parts of different designs can be mixed in the builder.
 - `<launcher>` is the lowercase kebab-case name of a Launcher (`base-launcher`). Other Launchers can be added next to it.
 - `<grid>` is the lowercase kebab-case name of a Grid (`base-grid`).
 - `<part>` is a lowercase kebab-case English name such as `double-gear`.

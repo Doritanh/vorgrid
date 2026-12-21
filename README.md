@@ -18,7 +18,7 @@ Modular spinning tops to 3D print. Free and open source.
 
 | Path | Content |
 |------|---------|
-| `models/vor/{axis,rotor,socket,spacer}/<design>/` | Vor parts (designs: `vortex`, `vyrn`, `neurak`), STL (print) and STEP (edit) |
+| `models/vor/{axis,rotor,socket,spacer}/<design>/` | Vor parts (designs: `vortex`, `vyrn`, `neurak`, `horix`), STL (print) and STEP (edit) |
 | `models/launcher/<launcher>/` | Launcher parts (currently `base-launcher`), STL and STEP |
 | `models/grid/<grid>/` | Grid parts (currently `base-grid`), STL and STEP |
 | `sources/` | Native SolidCraft (`.sc`) design files with the full parametric history |
