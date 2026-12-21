@@ -24,7 +24,7 @@ DEFAULTS = {
 }
 ABBREVIATION = {"axis": "AX", "rotor": "RT", "socket": "SK", "spacer": "SP"}
 # The number in a part code is the order in which the Vor designs were released.
-DESIGN_NUMBER = {"vortex": 1, "vyrn": 2}
+DESIGN_NUMBER = {"vortex": 1, "vyrn": 2, "neurak": 3}
 
 
 def read_stl(path):

@@ -1,0 +1,45 @@
+{
+ "code": "VG-SK-03",
+ "name": {
+  "en": "Neurak Socket",
+  "ko": "Neurak 소켓"
+ },
+ "stats": {
+  "attack": 1,
+  "defense": 5,
+  "stamina": 5,
+  "balance": 6
+ },
+ "geometry": {
+  "volume_mm3": 5285.8,
+  "z_min": 4.0,
+  "z_max": 13.2,
+  "max_radius": 19.2,
+  "profile": [
+   [
+    17.3,
+    4.01
+   ],
+   [
+    17.18,
+    9.57
+   ],
+   [
+    19.2,
+    11.6
+   ],
+   [
+    18.81,
+    12.16
+   ],
+   [
+    19.2,
+    12.59
+   ],
+   [
+    18.61,
+    13.19
+   ]
+  ]
+ }
+}
