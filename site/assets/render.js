@@ -104,12 +104,26 @@
     return { id: linked, u: uniforms };
   }
 
-  var partProgram = program(PART_VERTEX, PART_FRAGMENT);
-  var inkProgram = program(INK_VERTEX, INK_FRAGMENT);
-  if (!partProgram || !inkProgram) return;
+  var partProgram, inkProgram, target, emptyArray;
+  // Counts the times the context came back: what was made before is gone and has to be made again.
+  var generation = 0;
+  var restored = [];
 
-  var target = { width: 0, height: 0, framebuffer: gl.createFramebuffer(), textures: [] };
-  var emptyArray = gl.createVertexArray();
+  function setUp() {
+    partProgram = program(PART_VERTEX, PART_FRAGMENT);
+    inkProgram = program(INK_VERTEX, INK_FRAGMENT);
+    target = { width: 0, height: 0, framebuffer: gl.createFramebuffer(), textures: [] };
+    emptyArray = gl.createVertexArray();
+    return Boolean(partProgram && inkProgram);
+  }
+  if (!setUp()) return;
+
+  // Without preventDefault the browser never gives a lost context back.
+  offscreen.addEventListener("webglcontextlost", function (event) { event.preventDefault(); });
+  offscreen.addEventListener("webglcontextrestored", function () {
+    generation++;
+    if (setUp()) restored.forEach(function (callback) { callback(); });
+  });
 
   function texture(format, width, height) {
     var id = gl.createTexture();
@@ -242,9 +256,11 @@
     };
   }
 
+  // The mesh keeps its arrays, to be sent again after the context was lost.
   function upload(mesh) {
-    var array = gl.createVertexArray();
-    gl.bindVertexArray(array);
+    mesh.array = gl.createVertexArray();
+    mesh.generation = generation;
+    gl.bindVertexArray(mesh.array);
     [["aPosition", mesh.positions, gl.UNSIGNED_SHORT, false], ["aNormal", mesh.normals, gl.BYTE, true]].forEach(function (input) {
       gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
       gl.bufferData(gl.ARRAY_BUFFER, input[1], gl.STATIC_DRAW);
@@ -255,15 +271,7 @@
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, mesh.indices, gl.STATIC_DRAW);
     gl.bindVertexArray(null);
-    return {
-      array: array,
-      count: mesh.indices.length,
-      low: mesh.low,
-      step: mesh.step,
-      radius: mesh.radius,
-      zMin: mesh.zMin,
-      zMax: mesh.zMax
-    };
+    return mesh;
   }
 
   // Some servers send a .gz file as it is, others announce it and let the browser unpack it.
@@ -352,8 +360,9 @@
       gl.uniform3fv(u.uLow, item.mesh.low);
       gl.uniform3fv(u.uStep, item.mesh.step);
       gl.uniform3f(u.uOffset, 0, 0, (item.offset || 0) - view.center);
+      if (item.mesh.generation !== generation) upload(item.mesh);
       gl.bindVertexArray(item.mesh.array);
-      gl.drawElements(gl.TRIANGLES, item.mesh.count, gl.UNSIGNED_INT, 0);
+      gl.drawElements(gl.TRIANGLES, item.mesh.indices.length, gl.UNSIGNED_INT, 0);
     });
 
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
@@ -378,5 +387,9 @@
     context.drawImage(offscreen, 0, offscreen.height - h, w, h, 0, 0, width, height);
   }
 
-  window.VorRender = { load: load, draw: draw };
+  window.VorRender = {
+    load: load,
+    draw: draw,
+    onRestore: function (callback) { restored.push(callback); }
+  };
 })();

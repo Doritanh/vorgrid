@@ -269,7 +269,11 @@
 
   function loadMesh(part) {
     var url = "meshes/" + part.dir.slice(cfg.modelsRoot.length) + "/" + part.base + ".vgm.gz";
-    if (!meshes[url]) meshes[url] = render.load(url);
+    if (!meshes[url]) {
+      meshes[url] = render.load(url);
+      // A failed load is forgotten, so that the next request tries again.
+      meshes[url].catch(function () { delete meshes[url]; });
+    }
     return meshes[url];
   }
 
@@ -351,17 +355,35 @@
     console.warn("Keeping the flat drawing:", error.message);
   }
 
-  // Replaces the flat drawing held by the node with a 3D one, once it is on screen.
-  function upgrade(node, parts, show) {
+  // A canvas is drawn when it first gets a size, and again each time it changes: a resized window, or a tab that was
+  // closed while its meshes arrived. All of them are drawn again when the 3D context comes back after a loss.
+  var views = [];
+  var sizes = render && new ResizeObserver(function (entries) {
+    entries.forEach(function (entry) { entry.target.redraw(); });
+  });
+
+  function keepDrawn(canvas, redraw) {
+    canvas.redraw = redraw;
+    views.push(canvas);
+    sizes.observe(canvas);
+  }
+
+  // Replaces the flat drawing held by the node with a 3D one, once it is on screen. view(canvas, items) sets the canvas
+  // up and returns the function that draws it.
+  function upgrade(node, parts, view) {
     if (!render) return;
-    whenNear(node, function () {
+    function attempt(retries) {
       loadItems(parts).then(function (items) {
         var canvas = el("canvas");
         clear(node);
         node.appendChild(canvas);
-        show(canvas, items);
-      }).catch(reportFlat);
-    });
+        keepDrawn(canvas, view(canvas, items));
+      }).catch(function (error) {
+        reportFlat(error);
+        if (retries) setTimeout(function () { attempt(retries - 1); }, 4000);
+      });
+    }
+    whenNear(node, function () { attempt(2); });
   }
 
   function thumbnail(part) {
@@ -380,7 +402,7 @@
     holder.appendChild(node);
     if (part.type) {
       upgrade(holder, [part], function (canvas, items) {
-        render.draw(canvas, paint(items, DEFAULT_COLORS, 0), tight(items, 0.5, CARD_PITCH[part.type]));
+        return function () { render.draw(canvas, paint(items, DEFAULT_COLORS, 0), tight(items, 0.5, CARD_PITCH[part.type])); };
       });
     }
     return holder;
@@ -629,14 +651,9 @@
     document.addEventListener("visibilitychange", function () {
       if (!document.hidden && hero.items) spinHero();
     });
-    var resize = null;
-    window.addEventListener("resize", function () {
-      clearTimeout(resize);
-      resize = setTimeout(function () {
-        if (stage.items) drawStage();
-        if (hero.items) drawHero(performance.now());
-      }, 150);
-    });
+    keepDrawn(document.getElementById("stage-3d"), function () { if (stage.items) drawStage(); });
+    keepDrawn(canvas, function () { if (hero.items) drawHero(performance.now()); });
+    render.onRestore(function () { views.forEach(function (view) { view.redraw(); }); });
   }
 
   function refresh() {
@@ -769,7 +786,7 @@
       canvas.setAttribute("role", "img");
       canvas.setAttribute("aria-label", "The assembled " + name + ", drag to turn it");
       turnable(canvas, angles, redraw);
-      redraw();
+      return redraw;
     });
     card.appendChild(view);
 
@@ -892,7 +909,6 @@
     }
     if (scroll && currentTab !== name) document.getElementById("tabs").scrollIntoView();
     currentTab = name;
-    if (name === "build" && stage.items) drawStage();
   }
 
   function tabFromHash() {
