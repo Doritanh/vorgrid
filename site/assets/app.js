@@ -60,6 +60,8 @@
 
   var state = { pick: {}, color: {}, infill: 20, explode: 1 };
   var vorParts = { socket: [], rotor: [], spacer: [], axis: [] };
+  // models/vor/designs.json: who made each design and where it is published.
+  var designs = {};
 
   // ---------- helpers ----------
 
@@ -115,6 +117,45 @@
   function variantNumber(variant) {
     var digits = (variant || "").replace(/\D/g, "");
     return digits ? ("0" + digits).slice(-2) : "00";
+  }
+
+  // ---------- credits ----------
+
+  // designs.json comes from pull requests: nothing but a web address may become a link.
+  function webLink(url) {
+    return typeof url === "string" && url.indexOf("https://") === 0 ? url : null;
+  }
+
+  function authorNames(variant) {
+    var authors = (designs[variant] && designs[variant].authors) || [];
+    return authors.map(function (author) { return author.name; }).join(", ");
+  }
+
+  function creditLine(variant) {
+    var design = designs[variant];
+    if (!design || !authorNames(variant)) return null;
+    var line = el("p", "credit", "by ");
+    design.authors.forEach(function (author, index) {
+      if (index) line.appendChild(document.createTextNode(", "));
+      var url = webLink(author.url);
+      var node = el(url ? "a" : "span", null, author.name);
+      if (url) node.href = url;
+      line.appendChild(node);
+    });
+    var base = design.basedOn;
+    if (base && authorNames(base) && authorNames(base) !== authorNames(variant)) {
+      line.appendChild(document.createTextNode(" · based on " + humanize(base) + " by " + authorNames(base)));
+    }
+    return line;
+  }
+
+  function publicationLinks(variant) {
+    var links = (designs[variant] && designs[variant].links) || {};
+    return Object.keys(links).filter(function (label) { return webLink(links[label]); }).map(function (label) {
+      var link = el("a", "btn alt", label + " ↗");
+      link.href = links[label];
+      return link;
+    });
   }
 
   // ---------- data ----------
@@ -480,7 +521,10 @@
       var name = el("div", "slot-name");
       var current = selection()[type];
       name.textContent = current ? current.name : "No part yet";
-      if (current) name.appendChild(el("small", null, current.code));
+      if (current) {
+        var by = authorNames(current.variant);
+        name.appendChild(el("small", null, current.code + (by ? " · " + by : "")));
+      }
       function move(step) {
         state.pick[type] = (state.pick[type] + step + list.length) % list.length;
         refresh();
@@ -794,6 +838,8 @@
     var title = el("h4", null, name);
     title.appendChild(el("small", "ko", "완성품 ASSEMBLED"));
     side.appendChild(title);
+    var credit = creditLine(variant);
+    if (credit) side.appendChild(credit);
     var stats = el("div", "stats");
     fillStats(stats, chosen, 20);
     side.appendChild(stats);
@@ -805,6 +851,7 @@
       showTab("build", true);
     });
     side.appendChild(use);
+    publicationLinks(variant).forEach(function (link) { side.appendChild(link); });
     card.appendChild(side);
     return card;
   }
@@ -958,6 +1005,7 @@
 
   Promise.all([loadTree(), loadMeta()]).then(function (results) {
     var entries = results[0].tree || [];
+    designs = results[1][cfg.modelsRoot + "vor/designs.json"] || {};
     var parts = collectParts(entries, results[1]);
     assignCodes(parts);
     parts.forEach(function (part) {
