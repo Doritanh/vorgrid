@@ -48,6 +48,10 @@ As of the second pass:
 | Vor / Socket Horix | as exported | 669 | 150 | 0 | Bridges (finding 3) |
 | Vor / Spacer Horix | as exported | 595 | 35 | 0 | OK, hub and wheel printed in place (finding 39), 7.5 mm bridge (finding 3) |
 | Vor / Axis Horix | as exported | 4.5 | 0 | 0 | OK, flat tip of 1.2 mm radius (`axis_tip_flat`), use a brim |
+| Vor / Rotor Tarask | as exported | 1602 | 0 | 0 | OK |
+| Vor / Socket Tarask | as exported | 669 | 151 | 0 | Bridges (finding 3) |
+| Vor / Spacer Tarask | as exported | 576 | 35 | 0.1 | OK, 7.5 mm bridge (finding 3) |
+| Vor / Axis Tarask | as exported | 4.5 | 0 | 0 | OK, flat tip of 1.2 mm radius (`axis_tip_flat`), use a brim |
 | Launcher / Housing | as exported | 4178 | 0 | 0 | OK |
 | Launcher / Cover | flipped | 5149 | 918 | 238 | OK, 1.5 mm round on the bed edge (finding 4); the bridge is the logo recess, which `cover.3mf` fills with its inlays |
 | Launcher / Rotor | as exported | 523 | 29 | 0 | OK |
@@ -78,7 +82,7 @@ All STLs are watertight (no open or non-manifold edge).
 8. **Skipped fillet edges. Done.** `Wing fillets` skipped 8 edges and `Talon fillets` 1, because their faces are tangent. Both features are gone since Vyrn was redrawn (finding 38).
 9. **Dead history. Done.** The 4 suppressed features of `vortex.sc` and `vyrn.sc` and the 125 of `base-launcher.sc` were deleted, with the 3 hub and tube parameters only they used. No active feature depended on them. Their sketches were left behind, so 21 more unused sketches of `base-launcher.sc` (among them the old `Housing outline` and `Cover outline`, replaced by the `T` outlines) were deleted afterwards. One stale name, `Ressort cliquet`, remains in the saved list of hidden bodies of `base-launcher.sc`; SolidCraft has no command to remove it and it does nothing.
 10. **The Launcher history named purchased parts. Done.** `Roulement 6807-2RS (achete)`, `Billes` and `Ressort lame` were deleted with the rest of the suppressed features.
-11. **The designs are forks of Vortex.** `vyrn.sc`, `neurak.sc` and `horix.sc` are `vortex.sc` plus their own features (and without `Rotor underside chamfer`). The shared interface parameters are identical today (no difference in the common user parameters), which the builder needs. Nothing enforces it, so one edit in one file breaks the compatibility without a warning. Open.
+11. **The designs are forks of Vortex.** `vyrn.sc`, `neurak.sc`, `horix.sc` and `tarask.sc` are `vortex.sc` plus their own features (and without `Rotor underside chamfer`). The shared interface parameters are identical today (no difference in the common user parameters), which the builder needs. Nothing enforces it, so one edit in one file breaks the compatibility without a warning. Open.
 12. **Design names. Done.** The designs are named `Vortex`, `Vyrn` and `Base Launcher` (the root component), as the repository does.
 13. **Anonymous parameters.** Sketch dimensions appear as `d31` to `d125` and, since the constraints, `k1` to `k80` in each sketch. They are driven by named parameters or are plain numbers, so this is cosmetic. Open.
 
@@ -135,6 +139,10 @@ Both designs were redrawn from `vortex.sc` on 2026-12-22, with identical shared 
 38. **The Vyrn wings: second hinge not test printed. Open.** Vyrn is an Attack design, a cyber wyvern. Three wings, printed in place in the Rotor, swing out by 32° under the centrifugal force until the neck stops on the pocket wall, and a hit folds them back. The first print failed: every wing came off and could not be put back. A 45° V ridge overlapped the socket by only 0.2 mm, and the socket opened wider (3.3 mm) than the knuckle (3 mm), so nothing captured it. Each knuckle now sits between two ears of the Rotor, on a 45° pivot cone below and under one above (`wing_cone_radius`), with `wing_gap` (0.3 mm) all round and `wing_z_gap` (0.4 mm) between flat faces. In the model the wing cannot be moved off its pivot without removing 0.6 mm of material from it, the gap around the pivot is at least 0.28 mm and the wings swing freely up to the stop. Open, they reach a radius of 30.4 mm, and the Rotor then touches the floor at 30° of tilt instead of 38°. Untested: whether the hinge fuses, whether the wings open, and how the pivots wear. Each neck and knuckle is printed 0.4 mm above the ear under it, so expect to twist a wing free once. The Morse ring on the Socket spells VYRN. The Axis runs on a 3.2 mm flat with three claws. These are clearances of this design only.
 39. **The Horix escapement wheel is not test printed. Open.** Horix is a Stamina design, a cyber chronometer. Its Spacer is two bodies printed in place: the hub and a free wheel held on a 45° V rail (`wheel_rail_depth`) with a gap of `wheel_gap` (0.3 mm). The wheel touches the floor at 33° of tilt, before the Rotor at 40°, so the Vor should roll on it at the end of a game instead of scraping. Untested: whether the gap fuses, whether the wheel turns freely enough to roll, and whether it makes the Vor spin longer. Print the Spacer first. The hands of the Socket show nine o'clock (Hor. IX). The Axis is a fusee on a 1.2 mm flat. These are clearances of this design only.
 
+### Tarask
+
+40. **Tarask is not test printed. Open.** Tarask is a Defense design, a cyber tarasque, low and heavy so it spins long and gets under the others (`sources/tarask.sc`, forked from `vortex.sc`, with identical shared interface parameters). Its Socket carries a domed carapace (`socket_shell_height`) between three horned plates, its Rotor is 2 mm wider in radius (`rotor_radius`), with 12 fangs bevelled underneath and 12 spikes on top, its Spacer flares into a belly at 45° (`spacer_belly_radius`) and its Axis is short (`axis_height`). In solid PLA it weighs 27.6 g against 22 to 25 g for the others. Untested: whether the short Axis is easy to screw in, whether the fangs get under another Vor, and whether the dome clears the Launcher (about 2.5 mm to spare on the models).
+
 ## Suggested order
 
 1. Finding 1 (the clear support problem), then `python3 tools/build-models.py`.
@@ -144,4 +152,4 @@ Both designs were redrawn from `vortex.sc` on 2026-12-22, with identical shared 
 5. Finding 5 (decide where print orientation lives).
 6. Finding 7 (turn the dimensions that matter into parameters, starting with the Launcher interfaces) and 15 (the `T` tag).
 7. Test print the keys and hook windows to confirm their clearances (the bayonet is done, finding 37), then update the checklist in `AGENTS.md`.
-8. Test print one Vyrn hinge, then its Rotor, and the Horix Spacer (findings 38 and 39).
+8. Test print one Vyrn hinge, then its Rotor, the Horix Spacer and Tarask (findings 38 to 40).

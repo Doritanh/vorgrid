@@ -17,5 +17,10 @@
   "number": 4,
   "authors": [{"name": "Anthony Charrier", "url": "https://github.com/Doritanh"}],
   "basedOn": "vortex"
+ },
+ "tarask": {
+  "number": 5,
+  "authors": [{"name": "Anthony Charrier", "url": "https://github.com/Doritanh"}],
+  "basedOn": "vortex"
  }
 }
