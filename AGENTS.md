@@ -13,7 +13,7 @@ Vorgrid is a set of modular spinning tops (Vors) and their Launcher, designed to
 - A bridge (flat underside between two supports) stays under about 8 mm. Prefer a cone or a teardrop roof for round holes.
 - The face on the bed is flat and large enough to stand a tall part up. No point or sharp edge on the bed: flatten it. Fillets and rounds on the bed-side edge are replaced by a 45° chamfer.
 - Walls are at least 1.2 mm (three perimeters of a 0.4 mm nozzle). Details thinner than that must be avoided or thickened.
-- Moving or mating parts keep the clearances in use today (radial 0.15 mm for bayonets and shafts, 0.2 mm for keys and sockets, 0.1 mm axial). Change them only after a test print and say so in the PR.
+- Moving or mating parts keep the clearances in use today (radial 0.15 mm for shafts, 0.2 mm for keys and sockets, 0.1 mm axial). The bayonet is tighter: radial 0.07 mm on the pin and 0.1 mm on the lugs, with a 45° chamfer (`bayonet_chamfer`) on the pin tips and the female mouths. Change them only after a test print and say so in the PR.
 - Parts that touch each other print in one piece when they never separate, and as separate parts otherwise. A part with a moving fit is never printed fused to its mate.
 
 ## Modelling rules (SolidCraft)

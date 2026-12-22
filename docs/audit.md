@@ -7,7 +7,7 @@ Audit of the models, sources, tooling and website as of 2026-12-14 (commit `c436
 As of the second pass:
 
 - The sources rebuild the 26 published STL byte for byte (with the fonts of `sources/fonts/`), and every STL is watertight.
-- The 21 shared interface parameters (`bayonet_*`, `key_*`, `window_*`, `hook_count`, `bowl_radius`) are identical in the four Vor designs, so parts of different designs mix.
+- The 22 shared interface parameters (`bayonet_*`, `key_*`, `window_*`, `hook_count`, `bowl_radius`) are identical in the four Vor designs, so parts of different designs mix.
 - No source has a suppressed feature or two features of the same name.
 - The website uses no library, falls back to flat drawings without WebGL2, and no injection path from repository or API data was found.
 
@@ -36,17 +36,17 @@ As of the second pass:
 | Vor / Rotor Vyrn | as exported | 1214 | 0 | 223 | Fix: bottom edge is a round (finding 2) |
 | Vor / Rotor Neurak | as exported | 1188 | 0 | 0 | OK, hub and free ring printed in place (finding 23); added after this audit |
 | Vor / Socket Vortex | flipped (top down) | 732 | 0 | 69 | OK, 1 mm round on the bed edge |
-| Vor / Socket Vyrn | as exported | 679 | 151 | 0 | Bridges (finding 3) |
-| Vor / Socket Neurak | as exported | 679 | 150 | 0 | Bridges (finding 3); added after this audit |
-| Vor / Spacer Vortex | as exported | 242 | 35 | 0 | OK, 7.5 mm bridge (finding 3) |
-| Vor / Spacer Vyrn | as exported | 251 | 35 | 11 | OK, 7.5 mm bridge (finding 3) |
-| Vor / Spacer Neurak | as exported | 242 | 35 | 0 | OK, 7.5 mm bridge (finding 3); added after this audit |
+| Vor / Socket Vyrn | as exported | 669 | 151 | 0 | Bridges (finding 3) |
+| Vor / Socket Neurak | as exported | 669 | 150 | 0 | Bridges (finding 3); added after this audit |
+| Vor / Spacer Vortex | as exported | 232 | 35 | 0 | OK, 7.5 mm bridge (finding 3) |
+| Vor / Spacer Vyrn | as exported | 242 | 35 | 11 | OK, 7.5 mm bridge (finding 3) |
+| Vor / Spacer Neurak | as exported | 232 | 35 | 0 | OK, 7.5 mm bridge (finding 3); added after this audit |
 | Vor / Axis Vortex | as exported | **0.1** | 0 | 4 | **Fix: needle point on the bed** (finding 1) |
 | Vor / Axis Vyrn | as exported | 30 | 0 | 7 | OK, small bed, use a brim |
 | Vor / Axis Neurak | as exported | 4.5 | 0 | 0 | OK, flat tip of 1.2 mm radius (`axis_tip_flat`), use a brim; added after this audit |
 | Vor / Rotor Horix | as exported | 1160 | 0 | 0 | OK; added in the second pass |
-| Vor / Socket Horix | as exported | 679 | 150 | 0 | Bridges (finding 3); added in the second pass |
-| Vor / Spacer Horix | as exported | 242 | 39 | 22 | Small overhang (finding 24); added in the second pass |
+| Vor / Socket Horix | as exported | 669 | 150 | 0 | Bridges (finding 3); added in the second pass |
+| Vor / Spacer Horix | as exported | 232 | 39 | 22 | Small overhang (finding 24); added in the second pass |
 | Vor / Axis Horix | as exported | 4 | 0 | 0 | OK, flat tip (finding 25), use a brim; added in the second pass |
 | Launcher / Housing | as exported | 4178 | 0 | 0 | OK |
 | Launcher / Cover | flipped | 5149 | 918 | 238 | OK, 1.5 mm round on the bed edge (finding 4); the bridge is the logo recess, which `cover.3mf` fills with its inlays |
@@ -124,6 +124,10 @@ All STLs are watertight (no open or non-manifold edge).
 35. **Little help for a newcomer. Open.** No picture in the repository, no print settings, no assembly guide for the Launcher, no safety note (spinning plastic, small parts), no link to SolidCraft, and the NumPy requirement of the tools is not written down.
 36. **Small inconsistencies. Open.** `LICENSE` names `site/` and `.github/` but not `tools/`, and GitHub shows the licence as "Other". [repository-layout.md](repository-layout.md) says the logo font is referenced by an absolute path while it is relative, and without the font the build succeeds with a different logo. The GitHub page has no website link or topics, and without releases a printed part cannot be matched to a version.
 
+### Test prints
+
+37. **The bayonet was too tight once printed. Done:** test printed, it works (reported by the author on 2026-12-22). Parts print flat, so the first layer of a female mouth spreads, and the pins had to be scraped. The pin tips and the female mouths of the four designs now have a 45° chamfer (`bayonet_chamfer`, 0.4 mm). A coupon with female bores of 2.82, 2.86 and 2.90 mm kept the bore in use, 2.82 mm: it fits well with PLA+ and PLA Basic (one of the Basic prints came out slightly tight). The `Female bore` feature still types that radius as `bayonet_bore_radius - 0.08 mm`, so the parameter alone does not give the bore.
+
 ## Suggested order
 
 1. Findings 1 and 2 (the two clear support problems), then `python3 tools/build-models.py`.
@@ -132,4 +136,4 @@ All STLs are watertight (no open or non-manifold edge).
 4. Finding 35 (print settings and assembly guide).
 5. Finding 5 (decide where print orientation lives).
 6. Finding 7 (turn the dimensions that matter into parameters, starting with the Launcher interfaces) and 15 (the `T` tag).
-7. Test print the bayonet, keys and hook windows to confirm the clearances, then update the checklist in `AGENTS.md`.
+7. Test print the keys and hook windows to confirm their clearances (the bayonet is done, finding 37), then update the checklist in `AGENTS.md`.
