@@ -118,7 +118,7 @@ All STLs are watertight (no open or non-manifold edge).
 28. **3D views could stay blank or wrong. Done.** Cards left before their mesh arrived, a resized window, a lost WebGL context and a failed mesh load.
 29. **Keyboard and screen reader. Open.** Each click in the builder rebuilds the slots and the focus is lost. The stats of a card are read without their values, the colours are announced as hex codes and the Korean text has no `lang="ko"`.
 30. **Silent failures. Open.** The builder shows nothing when the parts list cannot be read, one malformed part `.json` takes down the catalog and the builder, and a GitHub API that hangs keeps `manifest.json` from being tried.
-31. **Hidden designs still show. Open.** Info > Source files lists the sources of `horix` and `neurak`, and the font files as if they were sources. "Download everything" includes them and weighs about 137 MB without saying so.
+31. **Source files and downloads. Open.** No design is hidden any more, but `hiddenDesigns` only hides the parts: Info > Source files would still list the source of a hidden design. It also lists the font files as if they were sources, and "Download everything" weighs about 120 MB without saying so.
 32. **Heavy meshes. Open.** The first load fetches 1.65 MB of meshes, denser than the display needs.
 33. **Page metadata and motion. Open.** No favicon, no link preview, and the spinning Vor and the ticker stop only with the "reduce motion" setting.
 
