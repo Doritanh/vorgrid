@@ -1,0 +1,21 @@
+{
+ "vortex": {
+  "number": 1,
+  "authors": [{"name": "Anthony Charrier", "url": "https://github.com/Doritanh"}]
+ },
+ "vyrn": {
+  "number": 2,
+  "authors": [{"name": "Anthony Charrier", "url": "https://github.com/Doritanh"}],
+  "basedOn": "vortex"
+ },
+ "neurak": {
+  "number": 3,
+  "authors": [{"name": "Anthony Charrier", "url": "https://github.com/Doritanh"}],
+  "basedOn": "vortex"
+ },
+ "horix": {
+  "number": 4,
+  "authors": [{"name": "Anthony Charrier", "url": "https://github.com/Doritanh"}],
+  "basedOn": "vortex"
+ }
+}

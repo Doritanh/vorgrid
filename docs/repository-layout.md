@@ -19,6 +19,7 @@ The website discovers the downloads by reading the repository tree through the G
 ```
 models/
   vor/
+    designs.json           number, authors and publication links of each design
     axis/<design>/axis.stl|step|json
     rotor/<design>/rotor.stl|step|json
     socket/<design>/socket.stl|step|json
@@ -37,6 +38,7 @@ tools/
 ```
 
 - `<design>` is the lowercase name of a Vor design (`vortex`, `vyrn`, `neurak`, `horix`). Parts of different designs can be mixed in the builder.
+- `designs.json` has one entry per design, keyed by `<design>`. `number` is the number in its part codes: it is never reused or changed, so a printed part keeps its name, and the entry of a removed design stays. `authors` is a list of `{"name", "url"}`, `url` being optional. `basedOn` names the design it was adapted from. `links` maps a label to the page where the design is published, such as `{"MakerWorld": "https://..."}`; the website shows one button per link, and only for `https` addresses. The website shows the authors with the design.
 - `<launcher>` is the lowercase kebab-case name of a Launcher (`base-launcher`). Other Launchers can be added next to it.
 - `<grid>` is the lowercase kebab-case name of a Grid (`base-grid`).
 - `<part>` is a lowercase kebab-case English name such as `double-gear`.

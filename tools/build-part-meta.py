@@ -2,7 +2,9 @@
 
 For every part it measures the STL (volume, bounding box) and extracts the outer silhouette as a
 half profile of (radius, z) points, in assembled coordinates, which the website's assembler draws.
-Hand-written keys (code, name, stats) are kept. Usage: python3 tools/build-part-meta.py [MODELS_DIR]
+Hand-written keys (code, name, stats) are kept. Every Vor design must be listed in models/vor/designs.json,
+which names its authors and gives the number of its part codes.
+Usage: python3 tools/build-part-meta.py [MODELS_DIR]
 """
 import glob
 import json
@@ -22,8 +24,7 @@ DEFAULTS = {
     "spacer": {"ko": "스페이서", "stats": {"attack": 1, "defense": 5, "stamina": 6, "balance": 7}},
 }
 ABBREVIATION = {"axis": "AX", "rotor": "RT", "socket": "SK", "spacer": "SP"}
-# The number in a part code. It is never reused or changed, so that a printed part keeps its name.
-DESIGN_NUMBER = {"vortex": 1, "vyrn": 2, "neurak": 3, "horix": 4}
+DESIGNS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "models", "vor", "designs.json")
 
 
 def read_stl(path):
@@ -76,20 +77,33 @@ def simplify(points, tolerance):
     return [points[0], points[-1]]
 
 
+def read_designs():
+    with open(DESIGNS, encoding="utf-8") as handle:
+        designs = json.load(handle)
+    numbers = [design["number"] for design in designs.values()]
+    if len(set(numbers)) != len(numbers):
+        sys.exit("models/vor/designs.json: two designs share a number")
+    for name, design in designs.items():
+        if not design.get("authors"):
+            sys.exit(f"models/vor/designs.json: {name} has no author")
+    return designs
+
+
 def main(models="models"):
+    designs = read_designs()
     for stl in sorted(glob.glob(os.path.join(models, "vor", "*", "*", "*.stl"))):
         folder = os.path.dirname(stl)
         part = os.path.splitext(os.path.basename(stl))[0]
         _, kind, design = os.path.relpath(folder, models).split(os.sep)
+        if design not in designs:
+            sys.exit(f"{design}: add it to models/vor/designs.json with its number and authors")
         tri = read_stl(stl)
         profile = silhouette(tri)
         path = os.path.join(folder, part + ".json")
         meta = json.load(open(path, encoding="utf-8")) if os.path.exists(path) else {}
         defaults = DEFAULTS[kind]
         if "code" not in meta:
-            if design not in DESIGN_NUMBER:
-                sys.exit(f"{design}: give it a number in DESIGN_NUMBER of tools/build-part-meta.py")
-            meta["code"] = f"VG-{ABBREVIATION[kind]}-{DESIGN_NUMBER[design]:02d}"
+            meta["code"] = f"VG-{ABBREVIATION[kind]}-{designs[design]['number']:02d}"
         meta.setdefault("name", {"en": f"{design.capitalize()} {kind.capitalize()}", "ko": f"{design.capitalize()} {defaults['ko']}"})
         meta.setdefault("stats", defaults["stats"])
         meta["geometry"] = {

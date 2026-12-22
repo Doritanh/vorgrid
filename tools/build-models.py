@@ -147,6 +147,8 @@ def write_description(path, description):
 
 
 def prune(models, kept):
+    # Written by hand: no source produces it.
+    kept = kept | {os.path.join("vor", "designs.json")}
     for folder, _dirs, files in os.walk(models, topdown=False):
         for name in files:
             path = os.path.join(folder, name)
