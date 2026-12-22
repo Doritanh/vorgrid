@@ -21,7 +21,7 @@ Vorgrid is a set of modular spinning tops (Vors) and their Launcher, designed to
 - Work in the `.sc` files of `sources/`, then export STL and STEP to `models/`. A part is never edited in its STL or STEP.
 - Everything is parametric. A size that must follow another is an expression, never a typed number. Every sketch ends at degrees of freedom 0 (`sketch.solve` reports it). Name every feature and every parameter.
 - Delete a feature instead of suppressing it when it is dead history. A suppressed feature is only kept while a decision is pending.
-- Constrain a sketch with `sketch.auto_constrain` (tolerance 1e-6 mm and 1e-4 deg). If re-solving it makes a later feature fail, fix its curves instead (`sketch.constraint.fix`): the `Wing fillets` of Vyrn is that sensitive.
+- Constrain a sketch with `sketch.auto_constrain` (tolerance 1e-6 mm and 1e-4 deg). If re-solving it makes a later feature fail, fix its curves instead (`sketch.constraint.fix`).
 - Interfaces are shared by all designs: the bayonet (`bayonet_*`), the keys (`key_*`), the hook windows (`window_*`) and the bowl (`bowl_radius`) keep the same values in every Vor design, because the builder mixes parts of different designs. Change an interface in every design in the same PR.
 - After each stage run `measure` and compare volume and bounding box with the numbers you computed. A cut that leaves the volume unchanged has missed.
 - Check the print rules on the exported STL, not only on the model: overhang area per orientation, bed contact, watertightness.

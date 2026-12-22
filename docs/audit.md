@@ -24,7 +24,7 @@ As of the second pass:
 | Rule | Result |
 |------|--------|
 | Only printed parts | **Met.** No bought part is active in any design. The Launcher history still contains a 6807-2RS bearing, steel balls and a leaf spring, all suppressed and replaced by printed rollers and flexures (deleted in the cleanup, findings 9 and 10). |
-| Print without support | **Mostly met.** Every part has an orientation with little or no overhang (table below). Remaining problems are listed as findings 1 to 5 and 24. |
+| Print without support | **Mostly met.** Every part has an orientation with little or no overhang (table below). Remaining problems are listed as findings 1, 3 to 5 and 24. |
 
 ## Print orientation per part
 
@@ -33,16 +33,16 @@ As of the second pass:
 | Part | Print with | Bed | Flat overhang | Sloped overhang | Verdict |
 |------|-----------|-----|---------------|-----------------|---------|
 | Vor / Rotor Vortex | as exported | 1160 | 0 | 0 | OK |
-| Vor / Rotor Vyrn | as exported | 1214 | 0 | 223 | Fix: bottom edge is a round (finding 2) |
+| Vor / Rotor Vyrn | as exported | 1267 | 67 | 2 | OK, body and three wings printed in place; the bridges are the hinges (finding 38) |
 | Vor / Rotor Neurak | as exported | 1188 | 0 | 0 | OK, hub and free ring printed in place (finding 23); added after this audit |
 | Vor / Socket Vortex | flipped (top down) | 732 | 0 | 69 | OK, 1 mm round on the bed edge |
-| Vor / Socket Vyrn | as exported | 669 | 151 | 0 | Bridges (finding 3) |
+| Vor / Socket Vyrn | as exported | 669 | 150 | 0 | Bridges (finding 3) |
 | Vor / Socket Neurak | as exported | 669 | 150 | 0 | Bridges (finding 3); added after this audit |
 | Vor / Spacer Vortex | as exported | 232 | 35 | 0 | OK, 7.5 mm bridge (finding 3) |
-| Vor / Spacer Vyrn | as exported | 242 | 35 | 11 | OK, 7.5 mm bridge (finding 3) |
+| Vor / Spacer Vyrn | as exported | 232 | 35 | 0 | OK, 7.5 mm bridge (finding 3) |
 | Vor / Spacer Neurak | as exported | 232 | 35 | 0 | OK, 7.5 mm bridge (finding 3); added after this audit |
 | Vor / Axis Vortex | as exported | **0.1** | 0 | 4 | **Fix: needle point on the bed** (finding 1) |
-| Vor / Axis Vyrn | as exported | 30 | 0 | 7 | OK, small bed, use a brim |
+| Vor / Axis Vyrn | as exported | 20 | 0.5 | 0 | OK, small bed, use a brim |
 | Vor / Axis Neurak | as exported | 4.5 | 0 | 0 | OK, flat tip of 1.2 mm radius (`axis_tip_flat`), use a brim; added after this audit |
 | Vor / Rotor Horix | as exported | 1160 | 0 | 0 | OK; added in the second pass |
 | Vor / Socket Horix | as exported | 669 | 150 | 0 | Bridges (finding 3); added in the second pass |
@@ -65,20 +65,20 @@ All STLs are watertight (no open or non-manifold edge).
 
 ### Support and print
 
-1. **Vortex Axis ends in a point.** The tip radius is 0.17 mm, so the first layer has no area to stick to. Flatten the tip like the Vyrn Axis does with `axis_coupe`, or give it a small flat. Printing it upside down needs 248 mm² of support under the shelf at z = -6. Open.
-2. **Vyrn Rotor has a 3 mm round on its bottom edge** (`rotor_conge`). The first millimetre of the round is more than 45° and is the 223 mm² of sloped overhang. The Vortex Rotor has the feature `Rotor chanfrein dessous` for this; the Vyrn file does not. Open.
+1. **Vortex Axis ends in a point.** The tip radius is 0.17 mm, so the first layer has no area to stick to. Give it a small flat, as the other three Axes have (`axis_tip_flat`). Printing it upside down needs 248 mm² of support under the shelf at z = -6. Open.
+2. **Vyrn Rotor has a 3 mm round on its bottom edge** (`rotor_conge`). The first millimetre of the round is more than 45° and is the 223 mm² of sloped overhang. The Vortex Rotor has the feature `Rotor chanfrein dessous` for this; the Vyrn file does not. Done: the redrawn Rotor (finding 38) has a 45° bevel.
 3. **Flat roofs and lips (bridges).** The female bayonet bore of the Socket and the Spacer ends in a flat roof of 7.5 mm diameter (35 mm² each). The hook windows of the Socket have two flat undercuts (60 and 56 mm²) that are the lip the Launcher hooks under. They are short bridges (span not measured) and acceptable if the slicer bridges them well. A cone or teardrop roof removes the bore bridges.
-4. **Rounds on the bed side** (Vortex Socket `socket_conge` 1 mm, Vyrn Axis tip round): small, a 45° chamfer is cleaner.
+4. **Rounds on the bed side** (Vortex Socket `socket_conge` 1 mm): small, a 45° chamfer is cleaner. The round of the Vyrn Axis tip is gone with its redesign.
 5. **Exported orientation is the assembled one**, so four parts (Vortex Socket, Launcher Cover, Double gear, Hook holder) must be flipped by the user. The README only says "orient them in your slicer". The website builder reads the assembled position from the STL, so changing the export orientation needs a separate field (for example `print_orientation` in the part's `.json`) or a separate print file.
-6. **Thin features not checked.** The Vyrn Socket (talons, ring with fangs, gem) is 176 000 triangles and a 7 MB STEP, and its small details may be under 1.2 mm.
+6. **Thin features not checked.** Vyrn has raised details under 1.2 mm (the horn tips of its Socket, about 0.65 mm) and engravings 0.5 to 1.1 mm wide, to confirm with a print. Open.
 
 ### Sources
 
-7. **Sketches were not fully constrained. Done.** All 65 under-constrained sketches (11 in `vyrn.sc`, all 54 in `base-launcher.sc`) now have 0 degrees of freedom, with the volume of every body unchanged. They were constrained with `sketch.auto_constrain` (tolerance 1e-6 mm, 1e-4 deg), which adds numeric dimensions named `k1`, `k2`, and so on. The sketches are constrained, not parametric: `base-launcher.sc` has few user parameters, so the Launcher does not follow a change of a Vor interface. The gear teeth are now parametric: the sketches of the Rotor, pinion and large gear teeth and of the Rack teeth are built from `gear_pressure_angle`, `gear_flank_relief`, `gear_root_depth`, and `<gear>_module`, `<gear>_teeth`, `<gear>_tip_radius`, and so on, as involute flanks, and their patterns use the tooth counts and the Rack pitch (`pinion_module` times pi, so the Rack still meshes with the pinion). Compared with the numeric profiles they replace, the volume of the Rotor changes by -0.04 mm3, of the Double gear by -2.2 mm3 and of the Rack by +0.03 mm3, and the clearances between the gears stay at 0.19 to 0.21 mm; this was checked in the model but not with a test print. The auto-generated dimensions are still there in the other sketches (155 left, mostly the rollers, hooks and grooves). Two Vyrn sketches, `Attack blade profile` and `Wing envelope profile`, have their curves fixed instead, because re-solving them moves the geometry by 1e-8 mm and makes the `Wing fillets` feature fail.
-8. **Skipped fillet edges.** `Wing fillets` skips 8 edges and `Talon fillets` skips 1, because their faces are tangent. No error, but the rounds do not apply everywhere. The `Wing fillets` feature is fragile (see finding 7). Open.
+7. **Sketches were not fully constrained. Done.** All 65 under-constrained sketches (11 in `vyrn.sc`, all 54 in `base-launcher.sc`) now have 0 degrees of freedom, with the volume of every body unchanged. They were constrained with `sketch.auto_constrain` (tolerance 1e-6 mm, 1e-4 deg), which adds numeric dimensions named `k1`, `k2`, and so on. The sketches are constrained, not parametric: `base-launcher.sc` has few user parameters, so the Launcher does not follow a change of a Vor interface. The gear teeth are now parametric: the sketches of the Rotor, pinion and large gear teeth and of the Rack teeth are built from `gear_pressure_angle`, `gear_flank_relief`, `gear_root_depth`, and `<gear>_module`, `<gear>_teeth`, `<gear>_tip_radius`, and so on, as involute flanks, and their patterns use the tooth counts and the Rack pitch (`pinion_module` times pi, so the Rack still meshes with the pinion). Compared with the numeric profiles they replace, the volume of the Rotor changes by -0.04 mm3, of the Double gear by -2.2 mm3 and of the Rack by +0.03 mm3, and the clearances between the gears stay at 0.19 to 0.21 mm; this was checked in the model but not with a test print. The auto-generated dimensions are still there in the other sketches (155 left, mostly the rollers, hooks and grooves). Two Vyrn sketches, `Attack blade profile` and `Wing envelope profile`, have their curves fixed instead, because re-solving them moves the geometry by 1e-8 mm and makes the `Wing fillets` feature fail. These two sketches and that feature are gone since Vyrn was redrawn (finding 38).
+8. **Skipped fillet edges. Done.** `Wing fillets` skipped 8 edges and `Talon fillets` 1, because their faces are tangent. Both features are gone since Vyrn was redrawn (finding 38).
 9. **Dead history. Done.** The 4 suppressed features of `vortex.sc` and `vyrn.sc` and the 125 of `base-launcher.sc` were deleted, with the 3 hub and tube parameters only they used. No active feature depended on them. Their sketches were left behind, so 21 more unused sketches of `base-launcher.sc` (among them the old `Housing outline` and `Cover outline`, replaced by the `T` outlines) were deleted afterwards. One stale name, `Ressort cliquet`, remains in the saved list of hidden bodies of `base-launcher.sc`; SolidCraft has no command to remove it and it does nothing.
 10. **The Launcher history named purchased parts. Done.** `Roulement 6807-2RS (achete)`, `Billes` and `Ressort lame` were deleted with the rest of the suppressed features.
-11. **Vyrn is a fork of Vortex.** `vyrn.sc` is `vortex.sc` plus 37 features (and without `Rotor underside chamfer`). The shared interface parameters are identical today (no difference in the common user parameters), which the builder needs. Nothing enforces it, so one edit in one file breaks the compatibility without a warning. Open.
+11. **The designs are forks of Vortex.** `vyrn.sc`, `neurak.sc` and `horix.sc` are `vortex.sc` plus their own features (and without `Rotor underside chamfer`). The shared interface parameters are identical today (no difference in the common user parameters), which the builder needs. Nothing enforces it, so one edit in one file breaks the compatibility without a warning. Open.
 12. **Design names. Done.** The designs are named `Vortex`, `Vyrn` and `Base Launcher` (the root component), as the repository does.
 13. **Anonymous parameters.** Sketch dimensions appear as `d31` to `d125` and, since the constraints, `k1` to `k80` in each sketch. They are driven by named parameters or are plain numbers, so this is cosmetic. Open.
 
@@ -89,7 +89,7 @@ All STLs are watertight (no open or non-manifold edge).
 
 ### Repository and tooling
 
-16. **Repository weight.** Open. `vyrn.sc` is 26 MB and `base-launcher.sc` is 8 MB, both binary zip files that change completely at each save. `.git` is already 91 MB with objects not yet packed. Each commit of `vyrn.sc` adds about 26 MB. `cache/bodies.bin` and `cache/preview.bin` inside the `.sc` appear to hold derived data; check whether they can be left out of the saved file. At the second pass the history held 285 MB after 25 commits (162 MB of STL, 110 MB of `.sc`) and `bearing.stl` alone was 38 MB. Git LFS would break the downloads of the website as it is, since `raw.githubusercontent.com` serves the pointer file.
+16. **Repository weight.** Open. `vyrn.sc` is 9 MB (26 MB before its redesign) and `base-launcher.sc` is 8 MB, both binary zip files that change completely at each save. `.git` is already 91 MB with objects not yet packed. Each commit of `vyrn.sc` adds about 9 MB. `cache/bodies.bin` and `cache/preview.bin` inside the `.sc` appear to hold derived data; check whether they can be left out of the saved file. At the second pass the history held 285 MB after 25 commits (162 MB of STL, 110 MB of `.sc`) and `bearing.stl` alone was 38 MB. Git LFS would break the downloads of the website as it is, since `raw.githubusercontent.com` serves the pointer file.
 17. **Placeholder stats.** Open. The `stats` in the Vor `.json` files are starter values from `DEFAULTS` in `tools/build-part-meta.py`. For example the Sockets of Vortex, Vyrn and Horix have the same stats, and so do the Rotors of Vortex and Horix. They show on the website as if they were measured.
 18. **`tools/` was missing from the licence table** in `LICENSING.md`. Done: it is listed as code (MIT).
 19. **The pawl STL has 674 triangles. Open.** (the others have 18 000 to 176 000). It is a flat part and probably fine, but check its curved edges.
@@ -128,12 +128,19 @@ All STLs are watertight (no open or non-manifold edge).
 
 37. **The bayonet was too tight once printed. Done:** test printed, it works (reported by the author on 2026-12-22). Parts print flat, so the first layer of a female mouth spreads, and the pins had to be scraped. The pin tips and the female mouths of the four designs now have a 45° chamfer (`bayonet_chamfer`, 0.4 mm). A coupon with female bores of 2.82, 2.86 and 2.90 mm kept the bore in use, 2.82 mm: it fits well with PLA+ and PLA Basic (one of the Basic prints came out slightly tight). The `Female bore` feature still types that radius as `bayonet_bore_radius - 0.08 mm`, so the parameter alone does not give the bore.
 
+### Redesign of Vyrn
+
+Vyrn was redrawn from `vortex.sc` on 2026-12-22, with identical shared interface parameters. Everything below was checked on the model and its exported STL, not on a print.
+
+38. **The Vyrn wings: second hinge not test printed. Open.** Vyrn is an Attack design, a cyber wyvern. Three wings, printed in place in the Rotor, swing out by 32° under the centrifugal force until the neck stops on the pocket wall, and a hit folds them back. The first print failed: every wing came off and could not be put back. A 45° V ridge overlapped the socket by only 0.2 mm, and the socket opened wider (3.3 mm) than the knuckle (3 mm), so nothing captured it. Each knuckle now sits between two ears of the Rotor, on a 45° pivot cone below and under one above (`wing_cone_radius`), with `wing_gap` (0.3 mm) all round and `wing_z_gap` (0.4 mm) between flat faces. In the model the wing cannot be moved off its pivot without removing 0.6 mm of material from it, the gap around the pivot is at least 0.28 mm and the wings swing freely up to the stop. Open, they reach a radius of 30.4 mm, and the Rotor then touches the floor at 30° of tilt instead of 38°. Untested: whether the hinge fuses, whether the wings open, and how the pivots wear. Each neck and knuckle is printed 0.4 mm above the ear under it, so expect to twist a wing free once. The Morse ring on the Socket spells VYRN. The Axis runs on a 3.2 mm flat with three claws. These are clearances of this design only.
+
 ## Suggested order
 
-1. Findings 1 and 2 (the two clear support problems), then `python3 tools/build-models.py`.
+1. Finding 1 (the clear support problem), then `python3 tools/build-models.py`.
 2. Findings 30 and 31 (what a visitor sees), then 29.
 3. Finding 34 (checks on every push).
 4. Finding 35 (print settings and assembly guide).
 5. Finding 5 (decide where print orientation lives).
 6. Finding 7 (turn the dimensions that matter into parameters, starting with the Launcher interfaces) and 15 (the `T` tag).
 7. Test print the keys and hook windows to confirm their clearances (the bayonet is done, finding 37), then update the checklist in `AGENTS.md`.
+8. Test print one Vyrn hinge, then its Rotor (finding 38).
