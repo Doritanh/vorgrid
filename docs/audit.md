@@ -24,7 +24,7 @@ As of the second pass:
 | Rule | Result |
 |------|--------|
 | Only printed parts | **Met.** No bought part is active in any design. The Launcher history still contains a 6807-2RS bearing, steel balls and a leaf spring, all suppressed and replaced by printed rollers and flexures (deleted in the cleanup, findings 9 and 10). |
-| Print without support | **Mostly met.** Every part has an orientation with little or no overhang (table below). Remaining problems are listed as findings 1, 3 to 5 and 24. |
+| Print without support | **Mostly met.** Every part has an orientation with little or no overhang (table below). Remaining problems are listed as findings 1 and 3 to 5. |
 
 ## Print orientation per part
 
@@ -44,10 +44,10 @@ As of the second pass:
 | Vor / Axis Vortex | as exported | **0.1** | 0 | 4 | **Fix: needle point on the bed** (finding 1) |
 | Vor / Axis Vyrn | as exported | 20 | 0.5 | 0 | OK, small bed, use a brim |
 | Vor / Axis Neurak | as exported | 4.5 | 0 | 0 | OK, flat tip of 1.2 mm radius (`axis_tip_flat`), use a brim; added after this audit |
-| Vor / Rotor Horix | as exported | 1160 | 0 | 0 | OK; added in the second pass |
-| Vor / Socket Horix | as exported | 669 | 150 | 0 | Bridges (finding 3); added in the second pass |
-| Vor / Spacer Horix | as exported | 232 | 39 | 22 | Small overhang (finding 24); added in the second pass |
-| Vor / Axis Horix | as exported | 4 | 0 | 0 | OK, flat tip (finding 25), use a brim; added in the second pass |
+| Vor / Rotor Horix | as exported | 1223 | 0 | 0 | OK |
+| Vor / Socket Horix | as exported | 669 | 150 | 0 | Bridges (finding 3) |
+| Vor / Spacer Horix | as exported | 595 | 35 | 0 | OK, hub and wheel printed in place (finding 39), 7.5 mm bridge (finding 3) |
+| Vor / Axis Horix | as exported | 4.5 | 0 | 0 | OK, flat tip of 1.2 mm radius (`axis_tip_flat`), use a brim |
 | Launcher / Housing | as exported | 4178 | 0 | 0 | OK |
 | Launcher / Cover | flipped | 5149 | 918 | 238 | OK, 1.5 mm round on the bed edge (finding 4); the bridge is the logo recess, which `cover.3mf` fills with its inlays |
 | Launcher / Rotor | as exported | 523 | 29 | 0 | OK |
@@ -70,7 +70,7 @@ All STLs are watertight (no open or non-manifold edge).
 3. **Flat roofs and lips (bridges).** The female bayonet bore of the Socket and the Spacer ends in a flat roof of 7.5 mm diameter (35 mm² each). The hook windows of the Socket have two flat undercuts (60 and 56 mm²) that are the lip the Launcher hooks under. They are short bridges (span not measured) and acceptable if the slicer bridges them well. A cone or teardrop roof removes the bore bridges.
 4. **Rounds on the bed side** (Vortex Socket `socket_conge` 1 mm): small, a 45° chamfer is cleaner. The round of the Vyrn Axis tip is gone with its redesign.
 5. **Exported orientation is the assembled one**, so four parts (Vortex Socket, Launcher Cover, Double gear, Hook holder) must be flipped by the user. The README only says "orient them in your slicer". The website builder reads the assembled position from the STL, so changing the export orientation needs a separate field (for example `print_orientation` in the part's `.json`) or a separate print file.
-6. **Thin features not checked.** Vyrn has raised details under 1.2 mm (the horn tips of its Socket, about 0.65 mm) and engravings 0.5 to 1.1 mm wide, to confirm with a print. Open.
+6. **Thin features not checked.** Vyrn and Horix have raised details under 1.2 mm (the horn tips of the Vyrn Socket, about 0.65 mm; the gear teeth of the Horix Socket, about 0.7 mm) and engravings 0.5 to 1.1 mm wide, to confirm with a print. Open.
 
 ### Sources
 
@@ -90,7 +90,7 @@ All STLs are watertight (no open or non-manifold edge).
 ### Repository and tooling
 
 16. **Repository weight.** Open. `vyrn.sc` is 9 MB (26 MB before its redesign) and `base-launcher.sc` is 8 MB, both binary zip files that change completely at each save. `.git` is already 91 MB with objects not yet packed. Each commit of `vyrn.sc` adds about 9 MB. `cache/bodies.bin` and `cache/preview.bin` inside the `.sc` appear to hold derived data; check whether they can be left out of the saved file. At the second pass the history held 285 MB after 25 commits (162 MB of STL, 110 MB of `.sc`) and `bearing.stl` alone was 38 MB. Git LFS would break the downloads of the website as it is, since `raw.githubusercontent.com` serves the pointer file.
-17. **Placeholder stats.** Open. The `stats` in the Vor `.json` files are starter values from `DEFAULTS` in `tools/build-part-meta.py`. For example the Sockets of Vortex, Vyrn and Horix have the same stats, and so do the Rotors of Vortex and Horix. They show on the website as if they were measured.
+17. **Placeholder stats.** Open. The `stats` in the Vor `.json` files are starter values from `DEFAULTS` in `tools/build-part-meta.py`, or estimates set by hand for the role of a design. None is measured. For example the Sockets of Vortex and Vyrn have the same stats. They show on the website as if they were measured.
 18. **`tools/` was missing from the licence table** in `LICENSING.md`. Done: it is listed as code (MIT).
 19. **The pawl STL has 674 triangles. Open.** (the others have 18 000 to 176 000). It is a flat part and probably fine, but check its curved edges.
 
@@ -104,9 +104,9 @@ All STLs are watertight (no open or non-manifold edge).
 
 ### Second pass: Horix
 
-24. **Horix Spacer overhang. Open.** 22 mm² of sloped overhang on the concave flare and its groove, and 39 mm² of bridge.
-25. **Horix Axis could not print without support. Done.** The tip was a ball resting on a point and the top of the concave flank leaned past 45°, for 158 mm² of overhang. The ball now stands on a flat (`axis_tip_flat`), the flank starts vertical and stops at 45°, and a 45° cone reaches the shoulder. The `Tip flank` cut and the `flank_*` and `axis_mid_*` parameters are gone. The volume goes from 1266 to 999 mm³. Not test printed.
-26. **Horix was half integrated. Done,** except its root component, still named `horix4`. Its parts were coded `VG-xx-00` and it was missing from the README and from this audit. It is design 04, and `tools/build-part-meta.py` now stops on a design without a number.
+24. **Horix Spacer overhang. Done.** 22 mm² of sloped overhang on the concave flare and its groove, and 39 mm² of bridge. The redrawn Spacer (finding 39) has no sloped overhang; the 35 mm² bridge left is the bayonet bore (finding 3).
+25. **Horix Axis could not print without support. Done.** The tip was a ball resting on a point and the top of the concave flank leaned past 45°, for 158 mm² of overhang. The ball now stands on a flat (`axis_tip_flat`), the flank starts vertical and stops at 45°, and a 45° cone reaches the shoulder. The `Tip flank` cut and the `flank_*` and `axis_mid_*` parameters are gone. The volume goes from 1266 to 999 mm³. Not test printed. The Axis was redrawn since (finding 39).
+26. **Horix was half integrated. Done.** Its root component, still named `horix4` at the second pass, is now `Horix`. Its parts were coded `VG-xx-00` and it was missing from the README and from this audit. It is design 04, and `tools/build-part-meta.py` now stops on a design without a number.
 
 ### Second pass: website
 
@@ -128,11 +128,12 @@ All STLs are watertight (no open or non-manifold edge).
 
 37. **The bayonet was too tight once printed. Done:** test printed, it works (reported by the author on 2026-12-22). Parts print flat, so the first layer of a female mouth spreads, and the pins had to be scraped. The pin tips and the female mouths of the four designs now have a 45° chamfer (`bayonet_chamfer`, 0.4 mm). A coupon with female bores of 2.82, 2.86 and 2.90 mm kept the bore in use, 2.82 mm: it fits well with PLA+ and PLA Basic (one of the Basic prints came out slightly tight). The `Female bore` feature still types that radius as `bayonet_bore_radius - 0.08 mm`, so the parameter alone does not give the bore.
 
-### Redesign of Vyrn
+### Redesign of Vyrn and Horix
 
-Vyrn was redrawn from `vortex.sc` on 2026-12-22, with identical shared interface parameters. Everything below was checked on the model and its exported STL, not on a print.
+Both designs were redrawn from `vortex.sc` on 2026-12-22, with identical shared interface parameters. Everything below was checked on the model and its exported STL, not on a print.
 
 38. **The Vyrn wings: second hinge not test printed. Open.** Vyrn is an Attack design, a cyber wyvern. Three wings, printed in place in the Rotor, swing out by 32° under the centrifugal force until the neck stops on the pocket wall, and a hit folds them back. The first print failed: every wing came off and could not be put back. A 45° V ridge overlapped the socket by only 0.2 mm, and the socket opened wider (3.3 mm) than the knuckle (3 mm), so nothing captured it. Each knuckle now sits between two ears of the Rotor, on a 45° pivot cone below and under one above (`wing_cone_radius`), with `wing_gap` (0.3 mm) all round and `wing_z_gap` (0.4 mm) between flat faces. In the model the wing cannot be moved off its pivot without removing 0.6 mm of material from it, the gap around the pivot is at least 0.28 mm and the wings swing freely up to the stop. Open, they reach a radius of 30.4 mm, and the Rotor then touches the floor at 30° of tilt instead of 38°. Untested: whether the hinge fuses, whether the wings open, and how the pivots wear. Each neck and knuckle is printed 0.4 mm above the ear under it, so expect to twist a wing free once. The Morse ring on the Socket spells VYRN. The Axis runs on a 3.2 mm flat with three claws. These are clearances of this design only.
+39. **The Horix escapement wheel is not test printed. Open.** Horix is a Stamina design, a cyber chronometer. Its Spacer is two bodies printed in place: the hub and a free wheel held on a 45° V rail (`wheel_rail_depth`) with a gap of `wheel_gap` (0.3 mm). The wheel touches the floor at 33° of tilt, before the Rotor at 40°, so the Vor should roll on it at the end of a game instead of scraping. Untested: whether the gap fuses, whether the wheel turns freely enough to roll, and whether it makes the Vor spin longer. Print the Spacer first. The hands of the Socket show nine o'clock (Hor. IX). The Axis is a fusee on a 1.2 mm flat. These are clearances of this design only.
 
 ## Suggested order
 
@@ -143,4 +144,4 @@ Vyrn was redrawn from `vortex.sc` on 2026-12-22, with identical shared interface
 5. Finding 5 (decide where print orientation lives).
 6. Finding 7 (turn the dimensions that matter into parameters, starting with the Launcher interfaces) and 15 (the `T` tag).
 7. Test print the keys and hook windows to confirm their clearances (the bayonet is done, finding 37), then update the checklist in `AGENTS.md`.
-8. Test print one Vyrn hinge, then its Rotor (finding 38).
+8. Test print one Vyrn hinge, then its Rotor, and the Horix Spacer (findings 38 and 39).
